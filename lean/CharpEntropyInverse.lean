@@ -1,0 +1,133 @@
+module
+
+public import CharpEntropyInverse.AsymmetricPFRInverse
+public import CharpEntropyInverse.GradedFiltrationAndKL
+public import CharpEntropyInverse.UltrametricSuperadditivity
+public import CharpEntropyInverse.AlgebraicSeparationAndRoots
+public import CharpEntropyInverse.ObstructionAtlas
+public import CharpEntropyInverse.HochmanSaturationAssembly
+
+/-!
+# Positive-Characteristic Entropic PFR Inverse Theory, Hochman Dimension, and the L-Subspace Saturation Atlas
+
+Root umbrella module importing all six thematic modules and running `#print axioms`
+across 104 flagship exported theorems to confirm exclusive reliance on standard
+Lean foundational axioms `{propext, Classical.choice, Quot.sound}` with zero `sorry`
+and zero unrefereed preprint dependencies (importing only `mathlib4` and `teorth/pfr`).
+-/
+
+-- Module 1: AsymmetricPFRInverse.lean (Theorem 1.1(i)-(iii), Lemma 2.1-2.4)
+#print axioms CharpEntropyInverse.kvm_submodularity_finset
+#print axioms CharpEntropyInverse.kvm_submodularity_iter
+#print axioms CharpEntropyInverse.doubling_telescope_exists
+#print axioms CharpEntropyInverse.rdist_self_le_two_rdist_neg
+#print axioms CharpEntropyInverse.entropy_add_uniform_eq
+#print axioms CharpEntropyInverse.entropy_add_uniform_sub_eq_condEntropy
+#print axioms CharpEntropyInverse.entropy_add_uniform_sub_eq_kl
+#print axioms CharpEntropyInverse.quotient_entropy_le_two_rdist_uniform
+#print axioms CharpEntropyInverse.abs_entropy_sub_log_card_le_two_rdist_uniform
+#print axioms CharpEntropyInverse.exists_dyadic_sum_small_doubling
+#print axioms CharpEntropyInverse.asymmetric_entropic_pfr_of_pfr_bound
+#print axioms CharpEntropyInverse.theorem1_1_asymmetric_entropic_pfr_all_primes
+#print axioms CharpEntropyInverse.theorem1_1_asymmetric_entropic_pfr_char2
+
+-- Module 2: GradedFiltrationAndKL.lean (Theorem 1.1(iv), Lemma 2.5, Lemma 4.1)
+#print axioms CharpEntropyInverse.gradedSlice_card_eq_stepQuot_card
+#print axioms CharpEntropyInverse.filtration_card_prod
+#print axioms CharpEntropyInverse.filtration_log_card_eq_sum
+#print axioms CharpEntropyInverse.filtration_nonzero_slice_density
+#print axioms CharpEntropyInverse.condEntropy_filtration_telescope
+#print axioms CharpEntropyInverse.theorem1_1_iv_graded_filtration_decomposition
+#print axioms CharpEntropyInverse.theorem1_1_iv_graded_filtration_decomposition_uniform
+#print axioms CharpEntropyInverse.subgroupKLDeficit_hom_pushforward_le
+#print axioms CharpEntropyInverse.subgroupKLDeficit_add_indep_le
+#print axioms CharpEntropyInverse.kl_hom_pushforward_uniform_le
+#print axioms CharpEntropyInverse.subgroupKLDeficit_sup_le
+#print axioms CharpEntropyInverse.kl_subspace_sum_subadditive
+#print axioms CharpEntropyInverse.subgroupKLDeficit_iterated_le
+#print axioms CharpEntropyInverse.lambda_propagation_iterated_kl
+
+-- Module 3: UltrametricSuperadditivity.lean (Proposition 1.2 discrete core, Lemmas 3.1, 3.2, 3.4)
+#print axioms CharpEntropyInverse.ultrametric_lq_submultiplicative
+#print axioms CharpEntropyInverse.ultrametric_linfty_submultiplicative
+#print axioms CharpEntropyInverse.ultrametric_renyi_superadditive
+#print axioms CharpEntropyInverse.ultrametric_minEntropy_superadditive
+#print axioms CharpEntropyInverse.shannonEntropy_addConv_ge
+#print axioms CharpEntropyInverse.ultrametric_shannon_decomp
+#print axioms CharpEntropyInverse.ultrametric_shannon_component_identity
+#print axioms CharpEntropyInverse.ultrametric_shannon_superadditive
+#print axioms CharpEntropyInverse.markov_bad_mass_le
+#print axioms CharpEntropyInverse.reverse_markov_high_mass_ge
+#print axioms CharpEntropyInverse.zero_entropy_gain_good_component_mass
+#print axioms CharpEntropyInverse.zero_entropy_gain_good_component_exists
+#print axioms CharpEntropyInverse.zero_entropy_gain_good_component_exists_quarter
+#print axioms CharpEntropyInverse.partitionShiftEquiv_iff_atoms
+#print axioms CharpEntropyInverse.exact_dim_partition_shift_identity
+#print axioms CharpEntropyInverse.exact_dim_telescope
+#print axioms CharpEntropyInverse.exact_dim_entropy_step
+#print axioms CharpEntropyInverse.exact_dim_entropy_identity
+
+-- Module 4: AlgebraicSeparationAndRoots.lean (Theorem 1.4(a), Lemmas 5.1, 5.2, Proposition 6.1)
+#print axioms CharpEntropyInverse.poly_order_le_natDegree
+#print axioms CharpEntropyInverse.matrix_det_natDegree_le
+#print axioms CharpEntropyInverse.cayley_hamilton_ultrametric_order_bound
+#print axioms CharpEntropyInverse.aeval_charpoly_eq_zero_of_mulVec_eq_smul
+#print axioms CharpEntropyInverse.det_ne_zero_of_mulVec_eq_smul
+#print axioms CharpEntropyInverse.theorem1_4a_algebraic_exponential_separation
+#print axioms CharpEntropyInverse.artin_schreier_norm_poly_ne_zero_and_deg
+#print axioms CharpEntropyInverse.artin_schreier_norm_separation
+#print axioms CharpEntropyInverse.shiftPoly_eval_order_zero
+#print axioms CharpEntropyInverse.shiftPoly_eval_order_one
+#print axioms CharpEntropyInverse.shiftPoly_eval_order_ge_two
+#print axioms CharpEntropyInverse.shiftPoly_eval_sub_order
+#print axioms CharpEntropyInverse.degree1_case3_isometry
+#print axioms CharpEntropyInverse.degree1_difference_poly_at_most_one_root
+#print axioms CharpEntropyInverse.degree1_difference_poly_root_unique_and_distance
+#print axioms CharpEntropyInverse.exceptional_hausdorff_sum_converges
+
+-- Module 5: ObstructionAtlas.lean (Theorem 1.5, Theorem 1.6, Proposition 6.2)
+#print axioms CharpEntropyInverse.frobenius_one_unit_pow_eq_one_mod
+#print axioms CharpEntropyInverse.frobenius_one_plus_u_exact_order
+#print axioms CharpEntropyInverse.frobenius_one_plus_u_unit_exact_order
+#print axioms CharpEntropyInverse.theorem1_6_frobenius_slope_collapse_card
+#print axioms CharpEntropyInverse.theorem1_6_frobenius_slope_collapse_card_lt
+#print axioms CharpEntropyInverse.theorem1_6_box_dim_zero
+#print axioms CharpEntropyInverse.cArtin_sq_add_self
+#print axioms CharpEntropyInverse.cEven_sq_add_self
+#print axioms CharpEntropyInverse.digit1_injective
+#print axioms CharpEntropyInverse.wordImage1_card_le
+#print axioms CharpEntropyInverse.counterexample1_ramified_subfield_gap
+#print axioms CharpEntropyInverse.counterexample1_exponential_separation
+#print axioms CharpEntropyInverse.digit2_injective
+#print axioms CharpEntropyInverse.digit2_full_span
+#print axioms CharpEntropyInverse.shannonH_le_marginal_add_log_card
+#print axioms CharpEntropyInverse.piW_mu2_eq_bernoulli_prod
+#print axioms CharpEntropyInverse.counterexample2_finite_scale_ceiling
+#print axioms CharpEntropyInverse.counterexample2_strict_gap
+#print axioms CharpEntropyInverse.counterexample2_full_span_saturation_gap
+#print axioms CharpEntropyInverse.counterexample2_exponential_separation
+
+-- Module 6: HochmanSaturationAssembly.lean (Theorem 1.3 discrete core, Lemmas 4.2, 4.3)
+#print axioms CharpEntropyInverse.truncModule_torsion
+#print axioms CharpEntropyInverse.truncModule_card
+#print axioms CharpEntropyInverse.homPow_lambdaShift_apply
+#print axioms CharpEntropyInverse.blockFilt_antitone
+#print axioms CharpEntropyInverse.blockFilt_zero
+#print axioms CharpEntropyInverse.blockFilt_last
+#print axioms CharpEntropyInverse.gradedSlice_top_card
+#print axioms CharpEntropyInverse.gradedSlice_card_le
+#print axioms CharpEntropyInverse.next_block_exact_OL_line_subgroup
+#print axioms CharpEntropyInverse.next_block_exact_OL_line_fill
+#print axioms CharpEntropyInverse.next_block_full_fill_m1
+#print axioms CharpEntropyInverse.repaired_quantifier_averaging_step
+#print axioms CharpEntropyInverse.repaired_quantifier_m1_contradiction
+#print axioms CharpEntropyInverse.block_kl_deficit_mono_subslice
+#print axioms CharpEntropyInverse.condEntropy_filtration_sum_eq
+#print axioms CharpEntropyInverse.condEntropy_block_chain_rule
+#print axioms CharpEntropyInverse.shifted_good_blocks_card_ge
+#print axioms CharpEntropyInverse.exists_bucket_card_ge
+#print axioms CharpEntropyInverse.block_averaging_to_saturation
+#print axioms CharpEntropyInverse.pfr_iterated_kl_bound_on_truncModule
+#print axioms CharpEntropyInverse.theorem1_3b_uniformizer_block_entropy_lower_bound
+#print axioms CharpEntropyInverse.theorem1_3b_uniformizer_finite_scale_bootstrap
+#print axioms CharpEntropyInverse.theorem1_3a_general_m_saturation_finite_scale
