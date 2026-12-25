@@ -14,7 +14,7 @@ public import CharpEntropyInverse.NonHomogeneousPullback
 # Positive-Characteristic Exact Overlaps, Effective Entropic PFR Inverse Theory, and Non-Homogeneous L-Subspace Saturation
 
 Root umbrella module importing all nine thematic modules and running `#print axioms`
-across 148 flagship exported theorems to confirm exclusive reliance on standard
+across 156 flagship exported theorems to confirm exclusive reliance on standard
 Lean foundational axioms `{propext, Classical.choice, Quot.sound}` with zero `sorry`
 and zero unrefereed preprint dependencies (importing only `mathlib4` and `teorth/pfr`).
 -/
@@ -149,13 +149,18 @@ and zero unrefereed preprint dependencies (importing only `mathlib4` and `teorth
 #print axioms CharpEntropyInverse.theoremA_scale_free_m1_effective_entropy_growth_char2
 #print axioms CharpEntropyInverse.lemmaE_direct_averaging_no_covering
 #print axioms CharpEntropyInverse.lemmaE_direct_averaging_three_eps
+#print axioms CharpEntropyInverse.theorem1_5a_general_m_direct_averaging_finite_scale
 
 -- Module 8: GoldilocksResultantSeparation.lean (Theorem 1.4 Goldilocks separation & Theorem 1.7(3) tr.deg 2)
 #print axioms CharpEntropyInverse.tDeg_mul
+#print axioms CharpEntropyInverse.tDeg_pow
 #print axioms CharpEntropyInverse.sylvester_resultant_tDegree_le
 #print axioms CharpEntropyInverse.sylvester_bezout_identity
 #print axioms CharpEntropyInverse.goldilocks_resultant_ultrametric_step
 #print axioms CharpEntropyInverse.goldilocks_final_scale_bound
+#print axioms CharpEntropyInverse.goldilocks_final_scale_bound_general
+#print axioms CharpEntropyInverse.theoremB_general_B_D0_goldilocks_assembly
+#print axioms CharpEntropyInverse.powerSeries_order_satisfies_val_axioms
 #print axioms CharpEntropyInverse.poly_aeval_order_le_natDegree
 #print axioms CharpEntropyInverse.theoremB_deg1_goldilocks_step
 #print axioms CharpEntropyInverse.theoremB_deg1_unconditional_exp_sep
@@ -184,3 +189,6 @@ and zero unrefereed preprint dependencies (importing only `mathlib4` and `teorth
 #print axioms CharpEntropyInverse.conductor_f4_t_wt
 #print axioms CharpEntropyInverse.parikh_vector_card_le
 #print axioms CharpEntropyInverse.nonhom_ultrametric_almost_superadditive
+#print axioms CharpEntropyInverse.graded_slice_kl_sum_le_subgroupKLDeficit
+#print axioms CharpEntropyInverse.backward_pullback_kvm_graded_kl_sum
+#print axioms CharpEntropyInverse.theorem1_5_nonhom_finite_scale_saturation_assembly

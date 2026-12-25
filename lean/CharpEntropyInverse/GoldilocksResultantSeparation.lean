@@ -39,6 +39,12 @@ This module proves unconditionally (ZERO `sorry`, ZERO custom axioms, ZERO warni
    - `propC_algebraic_independence`: `beta1, beta2` are algebraically independent over `𝔽₂(t)`.
    - `propC_no_exact_overlaps`: no exact overlaps (`P₀ + P₁ * beta1 + P₂ * beta2 = 0 → P₀ = P₁ = P₂ = 0`).
    - `propC_word_no_exact_overlaps`: length-`s` word injectivity for `wordPoint X propCDigit` over `Fin 4`.
+
+5. **Section 5 — General `(B', D₀, r)` Goldilocks Resultant Descent Assembly (`paper/main.tex` Lemma 5.5(i) Steps 3–6)**:
+   - `goldilocks_final_scale_bound_general`: arbitrary `(B', D₀, r, n)` and rational `R_n` scale-jump inequalities.
+   - `theoremB_general_B_D0_goldilocks_assembly`: end-to-end 6-step Goldilocks resultant descent theorem
+     over any commutative `F[t]`-algebra `(R_bar, ι)` with a non-archimedean valuation `v : R_bar → WithTop ℚ`.
+   - `powerSeries_order_satisfies_val_axioms`: non-vacuousness verification on `PowerSeries F`.
 -/
 
 @[expose] public section
@@ -1627,5 +1633,419 @@ theorem propC_word_no_exact_overlaps (s : ℕ) (u v : Fin s → Fin 4) (huv : u 
   generalize hu : u j = a at hj h1 h2 h3
   generalize hv : v j = b at hj h1 h2 h3
   fin_cases a <;> fin_cases b <;> simp_all
+
+/-! ## Section 5: General `(B', D₀, r)` Goldilocks Resultant Descent Assembly -/
+
+/-- **General `(B', D₀, r)` Goldilocks Scale-Jump Arithmetic Core (`paper/main.tex` Lemma 5.5(i) Steps 3, 5, 6)**:
+For arbitrary `B', D₀, r ≥ 1`, `n ≥ 2 * B'^3 * D₀ + B'^2 + 2 * B' * D₀`, and rational
+`R_n > (2 * B'^2 * D₀ + 3 * D₀) * r * n`, setting `C_BD = 2 * B'^3 * D₀ + 4 * B' * D₀ + 4` and
+`s = ⌊R_n / (2 * B' * D₀)⌋`, all six Goldilocks scale-jump inequalities hold. -/
+theorem goldilocks_final_scale_bound_general {B' D₀ r n : ℕ} {R_n : ℚ}
+    (hB' : 1 ≤ B') (hD₀ : 1 ≤ D₀) (hr : 1 ≤ r)
+    (hn : 2 * B' ^ 3 * D₀ + B' ^ 2 + 2 * B' * D₀ ≤ n)
+    (hR : (((2 * B' ^ 2 * D₀ + 3 * D₀) * r * n : ℕ) : ℚ) < R_n) :
+    let C_BD : ℕ := 2 * B' ^ 3 * D₀ + 4 * B' * D₀ + 4
+    let s : ℕ := Nat.floor (R_n / ((2 * B' * D₀ : ℕ) : ℚ))
+    2 * n ≤ s ∧
+    ((2 * B' * D₀ * s : ℕ) : ℚ) ≤ R_n ∧
+    R_n < ((2 * B' * D₀ * (s + 1) : ℕ) : ℚ) ∧
+    ((B' * D₀ * s + B' * D₀ * n : ℕ) : ℚ) < R_n ∧
+    (B' : ℚ) < R_n ∧
+    (∀ (e : ℕ) (v_Pmin v_Qtilde : ℚ),
+      e ≤ B' → 0 ≤ v_Pmin → v_Pmin ≤ (B' : ℚ) + (B' : ℚ) * R_n → v_Qtilde < R_n →
+      (e : ℚ) * v_Pmin + v_Qtilde < ((C_BD * r * s : ℕ) : ℚ)) := by
+  intro C_BD s
+  have h2BD_pos_nat : 0 < 2 * B' * D₀ :=
+    Nat.mul_pos (Nat.mul_pos (by omega) (by omega)) (by omega)
+  have h2BD_pos : (0 : ℚ) < ((2 * B' * D₀ : ℕ) : ℚ) := by exact_mod_cast h2BD_pos_nat
+  have hn_pos : 1 ≤ n := by
+    have hsq : 1 ≤ B' ^ 2 := Nat.one_le_pow 2 B' (by omega)
+    omega
+  have hquad : 4 * B' ≤ 2 * B' ^ 2 + 3 := by nlinarith only [hB']
+  have h4BD_le : 4 * B' * D₀ ≤ (2 * B' ^ 2 * D₀ + 3 * D₀) * r := by
+    calc
+      4 * B' * D₀ ≤ (2 * B' ^ 2 + 3) * D₀ := Nat.mul_le_mul_right D₀ hquad
+      _ = 2 * B' ^ 2 * D₀ + 3 * D₀ := by ring
+      _ ≤ (2 * B' ^ 2 * D₀ + 3 * D₀) * r := Nat.le_mul_of_pos_right _ hr
+  have h4BDn_le : 4 * B' * D₀ * n ≤ (2 * B' ^ 2 * D₀ + 3 * D₀) * r * n :=
+    Nat.mul_le_mul_right n h4BD_le
+  have h4BDn_lt : ((4 * B' * D₀ * n : ℕ) : ℚ) < R_n :=
+    lt_of_le_of_lt (by exact_mod_cast h4BDn_le) hR
+  have h2n_le_div : ((2 * n : ℕ) : ℚ) ≤ R_n / ((2 * B' * D₀ : ℕ) : ℚ) := by
+    rw [le_div_iff₀ h2BD_pos]
+    have hmul : ((2 * n : ℕ) : ℚ) * ((2 * B' * D₀ : ℕ) : ℚ) = ((4 * B' * D₀ * n : ℕ) : ℚ) := by
+      push_cast; ring
+    rw [hmul]
+    exact le_of_lt h4BDn_lt
+  have hs_ge_2n : 2 * n ≤ s := Nat.le_floor h2n_le_div
+  have hR_div_nonneg : 0 ≤ R_n / ((2 * B' * D₀ : ℕ) : ℚ) :=
+    le_trans (Nat.cast_nonneg _) h2n_le_div
+  have h2BDs_le : ((2 * B' * D₀ * s : ℕ) : ℚ) ≤ R_n := by
+    have hfl : (s : ℚ) ≤ R_n / ((2 * B' * D₀ : ℕ) : ℚ) := Nat.floor_le hR_div_nonneg
+    have hmul := (le_div_iff₀ h2BD_pos).mp hfl
+    have heq : ((2 * B' * D₀ * s : ℕ) : ℚ) = (s : ℚ) * ((2 * B' * D₀ : ℕ) : ℚ) := by
+      push_cast; ring
+    rw [heq]; exact hmul
+  have hR_lt_succ : R_n < ((2 * B' * D₀ * (s + 1) : ℕ) : ℚ) := by
+    have hfl : R_n / ((2 * B' * D₀ : ℕ) : ℚ) < (s : ℚ) + 1 := Nat.lt_floor_add_one _
+    have hmul := (div_lt_iff₀ h2BD_pos).mp hfl
+    have heq : ((2 * B' * D₀ * (s + 1) : ℕ) : ℚ) = ((s : ℚ) + 1) * ((2 * B' * D₀ : ℕ) : ℚ) := by
+      push_cast; ring
+    rw [heq]; exact hmul
+  have hres_lt : ((B' * D₀ * s + B' * D₀ * n : ℕ) : ℚ) < R_n := by
+    have hBD_pos : 0 < B' * D₀ := Nat.mul_pos (by omega) (by omega)
+    have hn_lt_s : n < s := by omega
+    have hnat : B' * D₀ * s + B' * D₀ * n < 2 * B' * D₀ * s := by
+      have h1 : B' * D₀ * n < B' * D₀ * s := Nat.mul_lt_mul_of_pos_left hn_lt_s hBD_pos
+      have h2 : B' * D₀ * s + B' * D₀ * s = 2 * B' * D₀ * s := by ring
+      omega
+    exact lt_of_lt_of_le (by exact_mod_cast hnat) h2BDs_le
+  have hB'_lt : (B' : ℚ) < R_n := by
+    have hnat : B' ≤ 4 * B' * D₀ * n := by
+      calc
+        B' = B' * 1 := (Nat.mul_one B').symm
+        _ ≤ B' * (4 * D₀ * n) := Nat.mul_le_mul_left B' (by nlinarith only [hD₀, hn_pos])
+        _ = 4 * B' * D₀ * n := by ring
+    exact lt_of_le_of_lt (by exact_mod_cast hnat) h4BDn_lt
+  refine ⟨hs_ge_2n, h2BDs_le, hR_lt_succ, hres_lt, hB'_lt, ?_⟩
+  intro e v_Pmin v_Qtilde he hv_nonneg hv_le hvQ_lt
+  have he_q : (e : ℚ) ≤ (B' : ℚ) := by exact_mod_cast he
+  have h1 : (e : ℚ) * v_Pmin ≤ (B' : ℚ) * ((B' : ℚ) + (B' : ℚ) * R_n) :=
+    le_trans (mul_le_mul_of_nonneg_right he_q hv_nonneg)
+      (mul_le_mul_of_nonneg_left hv_le (Nat.cast_nonneg B'))
+  have h1_eq : (B' : ℚ) * ((B' : ℚ) + (B' : ℚ) * R_n) + R_n =
+      (B' : ℚ) ^ 2 + ((B' : ℚ) ^ 2 + 1) * R_n := by ring
+  have h2 : (e : ℚ) * v_Pmin + v_Qtilde < (B' : ℚ) ^ 2 + ((B' : ℚ) ^ 2 + 1) * R_n := by
+    linarith only [h1, hvQ_lt, h1_eq]
+  have h3 : (B' : ℚ) ^ 2 + ((B' : ℚ) ^ 2 + 1) * R_n <
+      (B' : ℚ) ^ 2 + ((B' : ℚ) ^ 2 + 1) * ((2 * B' * D₀ * (s + 1) : ℕ) : ℚ) := by
+    have hpos : (0 : ℚ) < (B' : ℚ) ^ 2 + 1 := by positivity
+    have hmul := mul_lt_mul_of_pos_left hR_lt_succ hpos
+    linarith only [hmul]
+  have h4_eq : (B' : ℚ) ^ 2 + ((B' : ℚ) ^ 2 + 1) * ((2 * B' * D₀ * (s + 1) : ℕ) : ℚ) =
+      (((2 * B' ^ 3 * D₀ + 2 * B' * D₀) * s +
+        (2 * B' ^ 3 * D₀ + B' ^ 2 + 2 * B' * D₀) : ℕ) : ℚ) := by
+    push_cast; ring
+  have h4_nat : (2 * B' ^ 3 * D₀ + 2 * B' * D₀) * s +
+      (2 * B' ^ 3 * D₀ + B' ^ 2 + 2 * B' * D₀) ≤ C_BD * r * s := by
+    have htail : 2 * B' ^ 3 * D₀ + B' ^ 2 + 2 * B' * D₀ ≤ s := by omega
+    have hcoeff : 2 * B' ^ 3 * D₀ + 2 * B' * D₀ + 1 ≤ C_BD := by
+      dsimp only [C_BD]
+      have h42 : 4 * B' * D₀ = 2 * B' * D₀ + 2 * B' * D₀ := by ring
+      omega
+    calc
+      (2 * B' ^ 3 * D₀ + 2 * B' * D₀) * s + (2 * B' ^ 3 * D₀ + B' ^ 2 + 2 * B' * D₀)
+          ≤ (2 * B' ^ 3 * D₀ + 2 * B' * D₀) * s + s := Nat.add_le_add_left htail _
+      _ = (2 * B' ^ 3 * D₀ + 2 * B' * D₀ + 1) * s := by ring
+      _ ≤ C_BD * s := Nat.mul_le_mul_right s hcoeff
+      _ ≤ C_BD * (r * s) := Nat.mul_le_mul_left C_BD (Nat.le_mul_of_pos_left s hr)
+      _ = C_BD * r * s := by ring
+  exact lt_of_lt_of_le (lt_trans h2 h3) (by rw [h4_eq]; exact_mod_cast h4_nat)
+
+/-- `tDeg` of a power of a nonzero bivariate polynomial over an integral domain. -/
+lemma tDeg_pow {F : Type*} [CommRing F] [IsDomain F] {P : Polynomial (Polynomial F)}
+    (hP : P ≠ 0) (e : ℕ) : tDeg (P ^ e) = e * tDeg P := by
+  induction e with
+  | zero => simp [tDeg_one]
+  | succ k ih =>
+    rw [pow_succ, tDeg_mul (pow_ne_zero k hP) hP, ih]
+    ring
+
+private lemma val_neg_one {R : Type*} [CommRing R] (v : R → WithTop ℚ)
+    (hv_one : v 1 = 0) (hv_mul : ∀ x y, v (x * y) = v x + v y) :
+    v (-1) = 0 := by
+  have hsq : v (-1) + v (-1) = 0 := by
+    rw [← hv_mul (-1) (-1), show (-1 : R) * (-1) = 1 by ring, hv_one]
+  cases h : v (-1) with
+  | top =>
+    rw [h] at hsq
+    simp at hsq
+  | coe q =>
+    rw [h, ← WithTop.coe_add, ← WithTop.coe_zero] at hsq
+    have hq : q + q = 0 := WithTop.coe_eq_coe.mp hsq
+    have hq_zero : q = 0 := by linarith only [hq]
+    subst hq_zero
+    rfl
+
+private lemma val_neg {R : Type*} [CommRing R] (v : R → WithTop ℚ)
+    (hv_one : v 1 = 0) (hv_mul : ∀ x y, v (x * y) = v x + v y) (x : R) :
+    v (-x) = v x := by
+  rw [show -x = (-1 : R) * x by ring, hv_mul, val_neg_one v hv_one hv_mul, zero_add]
+
+private lemma val_add_eq_left_of_lt {R : Type*} [CommRing R] (v : R → WithTop ℚ)
+    (hv_one : v 1 = 0) (hv_mul : ∀ x y, v (x * y) = v x + v y)
+    (hv_add : ∀ x y, min (v x) (v y) ≤ v (x + y))
+    {x y : R} (hlt : v x < v y) :
+    v (x + y) = v x := by
+  apply le_antisymm
+  · by_contra hgt
+    push Not at hgt
+    have hmin : v x < min (v (x + y)) (v (-y)) := by
+      rw [val_neg v hv_one hv_mul]
+      exact lt_min hgt hlt
+    have htri : min (v (x + y)) (v (-y)) ≤ v x := by
+      have h := hv_add (x + y) (-y)
+      rwa [add_neg_cancel_right] at h
+    exact not_lt_of_ge htri hmin
+  · exact (min_eq_left (le_of_lt hlt)) ▸ hv_add x y
+
+private lemma val_le_of_dvd {R : Type*} [CommRing R] (v : R → WithTop ℚ)
+    (hv_nonneg : ∀ x, (0 : WithTop ℚ) ≤ v x)
+    (hv_mul : ∀ x y, v (x * y) = v x + v y)
+    {a b : R} (hdvd : a ∣ b) :
+    v a ≤ v b := by
+  obtain ⟨c, rfl⟩ := hdvd
+  rw [hv_mul]
+  simpa using add_le_add le_rfl (hv_nonneg c)
+
+private lemma val_pow_coe {R : Type*} [CommRing R] (v : R → WithTop ℚ)
+    (hv_one : v 1 = 0) (hv_mul : ∀ x y, v (x * y) = v x + v y)
+    {x : R} {q : ℚ} (hx : v x = (q : WithTop ℚ)) (e : ℕ) :
+    v (x ^ e) = (((e : ℚ) * q : ℚ) : WithTop ℚ) := by
+  induction e with
+  | zero => simp [hv_one]
+  | succ k ih =>
+    rw [pow_succ, hv_mul, ih, hx, ← WithTop.coe_add]
+    congr 1
+    push_cast
+    ring
+
+/-- **Theorem B — General `(B', D₀, r)` End-to-End 6-Step Goldilocks Resultant Descent Assembly
+(`paper/main.tex` Lemma 5.5(i) Steps 3–6)**:
+Over ANY field `F` and ANY commutative `F[t]`-algebra `(R_bar, ι)` equipped with a non-archimedean
+valuation `v : R_bar → WithTop ℚ` satisfying the standard valuation axioms (e.g. `𝒪_{\overline{K}}`
+with `v_t`, or `PowerSeries F` via `WithTop.map Nat.cast ∘ PowerSeries.order`), given a minimal
+factor `P_min ∈ F[t][X]` with root `α ∈ R_bar` close to `λ` at scale `R_n > (2 B'^2 D₀ + 3 D₀) r n`,
+the Goldilocks scale `s = ⌊R_n / (2 B' D₀)⌋ ≥ 2 n` uniformly bounds `v(Q(λ)) < C_BD * r * s` for
+EVERY nonzero `Q ∈ F[t][X]` with `deg_X Q < D₀ * s`, `tDeg Q ≤ B'`, and multiplicity decomposition
+`Q = P_min ^ e * Q_tilde` having non-vanishing resultant whenever `deg_X Q_tilde ≥ 1`. -/
+theorem theoremB_general_B_D0_goldilocks_assembly
+    {F R_bar : Type*} [Field F] [CommRing R_bar]
+    (ι : Polynomial F →+* R_bar)
+    (v : R_bar → WithTop ℚ)
+    (hv_zero : v 0 = ⊤)
+    (hv_one : v 1 = 0)
+    (hv_nonneg : ∀ x, (0 : WithTop ℚ) ≤ v x)
+    (hv_mul : ∀ x y, v (x * y) = v x + v y)
+    (hv_add : ∀ x y, min (v x) (v y) ≤ v (x + y))
+    (hv_poly : ∀ f : Polynomial F, f ≠ 0 → v (ι f) ≤ ((f.natDegree : ℚ) : WithTop ℚ))
+    {B' D₀ r n : ℕ} (hB' : 1 ≤ B') (hD₀ : 1 ≤ D₀) (hr : 1 ≤ r)
+    (hn : 2 * B' ^ 3 * D₀ + B' ^ 2 + 2 * B' * D₀ ≤ n)
+    (lam alpha : R_bar)
+    (P_min : Polynomial (Polynomial F))
+    (hP_min_ne : P_min ≠ 0)
+    (hP_min_X_ge : 1 ≤ P_min.natDegree) (hP_min_X_lt : P_min.natDegree < D₀ * n)
+    (hP_min_t_ge : 1 ≤ tDeg P_min) (hP_min_t_le : tDeg P_min ≤ B')
+    (halpha_root : P_min.eval₂ ι alpha = 0)
+    {R_n : ℚ} (hR : (((2 * B' ^ 2 * D₀ + 3 * D₀) * r * n : ℕ) : ℚ) < R_n)
+    (hclose : (R_n : WithTop ℚ) ≤ v (lam - alpha))
+    (hP_min_val : v (P_min.eval₂ ι lam) ≤ (((B' : ℚ) + (B' : ℚ) * R_n : ℚ) : WithTop ℚ)) :
+    let C_BD : ℕ := 2 * B' ^ 3 * D₀ + 4 * B' * D₀ + 4
+    let s : ℕ := Nat.floor (R_n / ((2 * B' * D₀ : ℕ) : ℚ))
+    2 * n ≤ s ∧ ∀ (Q Q_tilde : Polynomial (Polynomial F)) (e : ℕ),
+      Q ≠ 0 → Q.natDegree < D₀ * s → tDeg Q ≤ B' →
+      Q = P_min ^ e * Q_tilde →
+      (1 ≤ Q_tilde.natDegree →
+        Polynomial.resultant P_min Q_tilde P_min.natDegree Q_tilde.natDegree ≠ 0) →
+      v (Q.eval₂ ι lam) < (((C_BD * r * s : ℕ) : ℚ) : WithTop ℚ) := by
+  intro C_BD s
+  have _ : v (P_min.eval₂ ι alpha) = ⊤ := halpha_root ▸ hv_zero
+  obtain ⟨hs_ge_2n, _h2BDs_le, _hR_lt_succ, hres_lt, hB'_lt, hfinal⟩ :=
+    goldilocks_final_scale_bound_general hB' hD₀ hr hn hR
+  refine ⟨hs_ge_2n, fun Q Q_tilde e hQ_ne hQ_deg hQ_tDeg hQ_fac hres_ne => ?_⟩
+  have hQ_tilde_ne : Q_tilde ≠ 0 := by
+    intro h0
+    exact hQ_ne (by rw [hQ_fac, h0, mul_zero])
+  have hP_pow_ne : P_min ^ e ≠ 0 := pow_ne_zero e hP_min_ne
+  -- Step 4a: Multiplicity and `t`-degree bounds via additivity `tDeg_mul`
+  have htDeg_fac : tDeg Q = e * tDeg P_min + tDeg Q_tilde := by
+    rw [hQ_fac, tDeg_mul hP_pow_ne hQ_tilde_ne, tDeg_pow hP_min_ne e]
+  have he_le : e ≤ B' := by
+    have h1 : e ≤ e * tDeg P_min := Nat.le_mul_of_pos_right e hP_min_t_ge
+    omega
+  have hQ_tilde_tDeg : tDeg Q_tilde ≤ B' := by omega
+  have hQ_tilde_X_lt : Q_tilde.natDegree < D₀ * s := by
+    have hdeg_mul : Q.natDegree = (P_min ^ e).natDegree + Q_tilde.natDegree := by
+      rw [hQ_fac, Polynomial.natDegree_mul hP_pow_ne hQ_tilde_ne]
+    omega
+  -- Step 4b–5: Upper bound `v (Q_tilde.eval₂ ι lam) < R_n`
+  have hQ_tilde_val_lt : v (Q_tilde.eval₂ ι lam) < (R_n : WithTop ℚ) := by
+    by_cases hdeg0 : Q_tilde.natDegree = 0
+    · -- Constant-in-`X` case: `Q_tilde = C (Q_tilde.coeff 0)`
+      have hC : Q_tilde = Polynomial.C (Q_tilde.coeff 0) :=
+        Polynomial.eq_C_of_natDegree_eq_zero hdeg0
+      have hc_ne : Q_tilde.coeff 0 ≠ 0 := by
+        intro hc0
+        apply hQ_tilde_ne
+        rw [hC, hc0, map_zero]
+      have heval_C : Q_tilde.eval₂ ι lam = ι (Q_tilde.coeff 0) := by
+        conv_lhs => rw [hC]
+        simp [Polynomial.eval₂_C]
+      have hc_deg : (Q_tilde.coeff 0).natDegree ≤ B' :=
+        (tDeg_coeff_le Q_tilde 0).trans hQ_tilde_tDeg
+      have hle_B' : v (Q_tilde.eval₂ ι lam) ≤ ((B' : ℚ) : WithTop ℚ) := by
+        rw [heval_C]
+        refine (hv_poly (Q_tilde.coeff 0) hc_ne).trans ?_
+        exact WithTop.coe_le_coe.mpr (by exact_mod_cast hc_deg)
+      exact lt_of_le_of_lt hle_B' (WithTop.coe_lt_coe.mpr hB'_lt)
+    · -- Non-constant-in-`X` case: Sylvester resultant + Bézout + strict ultrametric invariance
+      have hQ_tilde_X_ge : 1 ≤ Q_tilde.natDegree := Nat.pos_of_ne_zero hdeg0
+      set res : Polynomial F :=
+        Polynomial.resultant P_min Q_tilde P_min.natDegree Q_tilde.natDegree
+      have hres_nonzero : res ≠ 0 := hres_ne hQ_tilde_X_ge
+      have hres_tDeg : res.natDegree ≤ B' * Q_tilde.natDegree + B' * P_min.natDegree :=
+        sylvester_resultant_tDegree_le P_min Q_tilde hP_min_t_le hQ_tilde_tDeg
+      have hres_deg_lt : ((res.natDegree : ℚ) : WithTop ℚ) < (R_n : WithTop ℚ) := by
+        have hnat : res.natDegree ≤ B' * D₀ * s + B' * D₀ * n := by
+          have h1 : B' * Q_tilde.natDegree ≤ B' * (D₀ * s) :=
+            Nat.mul_le_mul_left B' (le_of_lt hQ_tilde_X_lt)
+          have h2 : B' * P_min.natDegree ≤ B' * (D₀ * n) :=
+            Nat.mul_le_mul_left B' (le_of_lt hP_min_X_lt)
+          calc
+            res.natDegree ≤ B' * Q_tilde.natDegree + B' * P_min.natDegree := hres_tDeg
+            _ ≤ B' * (D₀ * s) + B' * (D₀ * n) := Nat.add_le_add h1 h2
+            _ = B' * D₀ * s + B' * D₀ * n := by ring
+        have hq : (res.natDegree : ℚ) < R_n :=
+          lt_of_le_of_lt (by exact_mod_cast hnat) hres_lt
+        exact WithTop.coe_lt_coe.mpr hq
+      obtain ⟨U, V, hUV⟩ :=
+        sylvester_bezout_identity P_min Q_tilde le_rfl le_rfl (Or.inl hP_min_X_ge)
+      have heval_bezout := congrArg (Polynomial.eval₂RingHom ι alpha) hUV
+      simp only [Polynomial.coe_eval₂RingHom, Polynomial.eval₂_add, Polynomial.eval₂_mul,
+        Polynomial.eval₂_C, halpha_root, mul_zero, zero_add] at heval_bezout
+      have hQalpha_dvd : Q_tilde.eval₂ ι alpha ∣ ι res :=
+        ⟨V.eval₂ ι alpha, by rw [mul_comm]; exact heval_bezout.symm⟩
+      have hQalpha_le_res : v (Q_tilde.eval₂ ι alpha) ≤ ((res.natDegree : ℚ) : WithTop ℚ) :=
+        (val_le_of_dvd v hv_nonneg hv_mul hQalpha_dvd).trans (hv_poly res hres_nonzero)
+      have hQalpha_lt_Rn : v (Q_tilde.eval₂ ι alpha) < (R_n : WithTop ℚ) :=
+        lt_of_le_of_lt hQalpha_le_res hres_deg_lt
+      have hdiff_dvd : (lam - alpha) ∣ (Q_tilde.eval₂ ι lam - Q_tilde.eval₂ ι alpha) := by
+        rw [← Polynomial.eval_map, ← Polynomial.eval_map]
+        exact Polynomial.sub_dvd_eval_sub lam alpha (Q_tilde.map ι)
+      have hdiff_ge : (R_n : WithTop ℚ) ≤ v (Q_tilde.eval₂ ι lam - Q_tilde.eval₂ ι alpha) :=
+        hclose.trans (val_le_of_dvd v hv_nonneg hv_mul hdiff_dvd)
+      have hlt : v (Q_tilde.eval₂ ι alpha) < v (Q_tilde.eval₂ ι lam - Q_tilde.eval₂ ι alpha) :=
+        lt_of_lt_of_le hQalpha_lt_Rn hdiff_ge
+      have hsplit : Q_tilde.eval₂ ι lam =
+          Q_tilde.eval₂ ι alpha + (Q_tilde.eval₂ ι lam - Q_tilde.eval₂ ι alpha) := by ring
+      rw [hsplit, val_add_eq_left_of_lt v hv_one hv_mul hv_add hlt]
+      exact hQalpha_lt_Rn
+  -- Step 6: Extract rational valuations and apply `goldilocks_final_scale_bound_general`
+  have hQ_eval : Q.eval₂ ι lam = (P_min.eval₂ ι lam) ^ e * Q_tilde.eval₂ ι lam := by
+    change (Polynomial.eval₂RingHom ι lam) Q =
+      ((Polynomial.eval₂RingHom ι lam) P_min) ^ e * (Polynomial.eval₂RingHom ι lam) Q_tilde
+    rw [hQ_fac, map_mul, map_pow]
+  cases hvP : v (P_min.eval₂ ι lam) with
+  | top =>
+    rw [hvP] at hP_min_val
+    exact absurd (top_le_iff.mp hP_min_val) WithTop.coe_ne_top
+  | coe v_Pmin =>
+    cases hvQ : v (Q_tilde.eval₂ ι lam) with
+    | top =>
+      rw [hvQ] at hQ_tilde_val_lt
+      exact absurd hQ_tilde_val_lt (by simp)
+    | coe v_Qtilde =>
+      have hvP_nonneg : 0 ≤ v_Pmin := by
+        have h0 := hv_nonneg (P_min.eval₂ ι lam)
+        rw [hvP, ← WithTop.coe_zero] at h0
+        exact WithTop.coe_le_coe.mp h0
+      have hvP_le : v_Pmin ≤ (B' : ℚ) + (B' : ℚ) * R_n := by
+        rw [hvP] at hP_min_val
+        exact WithTop.coe_le_coe.mp hP_min_val
+      have hvQ_lt : v_Qtilde < R_n := by
+        rw [hvQ] at hQ_tilde_val_lt
+        exact WithTop.coe_lt_coe.mp hQ_tilde_val_lt
+      have hbound := hfinal e v_Pmin v_Qtilde he_le hvP_nonneg hvP_le hvQ_lt
+      rw [hQ_eval, hv_mul, val_pow_coe v hv_one hv_mul hvP e, hvQ, ← WithTop.coe_add]
+      exact WithTop.coe_lt_coe.mpr hbound
+
+/-- Non-vacuousness check: `v_t = WithTop.map (Nat.cast : ℕ → ℚ) ∘ PowerSeries.order` on
+`PowerSeries F` satisfies all six non-archimedean valuation axioms required by
+`theoremB_general_B_D0_goldilocks_assembly`. -/
+theorem powerSeries_order_satisfies_val_axioms {F : Type*} [Field F] :
+    let ι := algebraMap (Polynomial F) (PowerSeries F)
+    let v : PowerSeries F → WithTop ℚ := fun x => WithTop.map (Nat.cast : ℕ → ℚ) x.order
+    v 0 = ⊤ ∧
+    v 1 = 0 ∧
+    (∀ x, (0 : WithTop ℚ) ≤ v x) ∧
+    (∀ x y, v (x * y) = v x + v y) ∧
+    (∀ x y, min (v x) (v y) ≤ v (x + y)) ∧
+    (∀ f : Polynomial F, f ≠ 0 → v (ι f) ≤ ((f.natDegree : ℚ) : WithTop ℚ)) := by
+  intro ι v
+  have hmono : Monotone (WithTop.map (Nat.cast : ℕ → ℚ)) := by
+    intro a b hab
+    cases a with
+    | top =>
+      cases b with
+      | top => exact le_rfl
+      | coe n => exact absurd hab (by simp)
+    | coe m =>
+      cases b with
+      | top => exact le_top
+      | coe n =>
+        simp only [WithTop.map_coe, WithTop.coe_le_coe]
+        exact_mod_cast (WithTop.coe_le_coe.mp hab)
+  have hf_nonneg : ∀ a : WithTop ℕ, (0 : WithTop ℚ) ≤ WithTop.map (Nat.cast : ℕ → ℚ) a := by
+    intro a
+    cases a with
+    | top => simp
+    | coe n =>
+      simp only [WithTop.map_coe, ← WithTop.coe_zero, WithTop.coe_le_coe]
+      exact Nat.cast_nonneg n
+  have hf_add : ∀ a b : WithTop ℕ,
+      WithTop.map (Nat.cast : ℕ → ℚ) (a + b) =
+        WithTop.map (Nat.cast : ℕ → ℚ) a + WithTop.map (Nat.cast : ℕ → ℚ) b := by
+    intro a b
+    cases a with
+    | top => simp
+    | coe m =>
+      cases b with
+      | top => simp
+      | coe n =>
+        rw [← WithTop.coe_add, WithTop.map_coe, WithTop.map_coe, WithTop.map_coe,
+          ← WithTop.coe_add]
+        simp
+  have hf_nat : ∀ n : ℕ,
+      WithTop.map (Nat.cast : ℕ → ℚ) ((n : ℕ) : WithTop ℕ) = ((n : ℚ) : WithTop ℚ) := by
+    intro n
+    induction n with
+    | zero =>
+      rw [Nat.cast_zero, ← WithTop.coe_zero, WithTop.map_coe]
+    | succ k ih =>
+      have h1 : WithTop.map (Nat.cast : ℕ → ℚ) (1 : WithTop ℕ) = ((1 : ℚ) : WithTop ℚ) := by
+        rw [← WithTop.coe_one, WithTop.map_coe]
+        simp
+      rw [Nat.cast_succ, hf_add, ih, h1, ← WithTop.coe_add, Nat.cast_succ]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · dsimp only [v]
+    rw [PowerSeries.order_zero]
+    rfl
+  · have h1 : (1 : PowerSeries F).order = ((0 : ℕ) : ℕ∞) := by
+      rw [PowerSeries.order_eq_nat]
+      exact ⟨by simp, fun i hi => absurd hi (Nat.not_lt_zero i)⟩
+    dsimp only [v]
+    rw [h1]
+    exact (hf_nat 0).trans (by simp)
+  · intro x
+    exact hf_nonneg x.order
+  · intro x y
+    dsimp only [v]
+    rw [PowerSeries.order_mul]
+    exact hf_add x.order y.order
+  · intro x y
+    dsimp only [v]
+    have hmin : min (WithTop.map (Nat.cast : ℕ → ℚ) x.order)
+        (WithTop.map (Nat.cast : ℕ → ℚ) y.order) =
+        WithTop.map (Nat.cast : ℕ → ℚ) (min x.order y.order) :=
+      (hmono.map_min).symm
+    rw [hmin]
+    exact hmono (PowerSeries.min_order_le_order_add x y)
+  · intro f hf
+    dsimp only [v, ι]
+    rw [algebraMap_poly_to_powerSeries]
+    have hle : WithTop.map (Nat.cast : ℕ → ℚ) (f : PowerSeries F).order ≤
+        WithTop.map (Nat.cast : ℕ → ℚ) ((f.natDegree : ℕ) : WithTop ℕ) :=
+      hmono (poly_order_le_natDegree hf)
+    exact (hf_nat f.natDegree) ▸ hle
 
 end CharpEntropyInverse

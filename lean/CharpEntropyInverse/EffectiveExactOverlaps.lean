@@ -27,6 +27,9 @@ This module proves unconditionally (ZERO `sorry`, ZERO custom axioms, ZERO warni
 3. **Section 3 — `N(K_0)`-Free Direct Block Averaging (`Lemma E`)**:
    - `lemmaE_direct_averaging_no_covering`
    - `lemmaE_direct_averaging_three_eps`
+
+4. **Section 4 — `N(K_0)`-Free General-`m` Direct-Averaging Finite-Scale Saturation (`Theorem 1.5a`)**:
+   - `theorem1_5a_general_m_direct_averaging_finite_scale`
 -/
 
 @[expose] public section
@@ -823,5 +826,209 @@ theorem lemmaE_direct_averaging_three_eps {N_blk : ℕ} (hN : 1 ≤ N_blk)
   linarith
 
 end DirectBlockAveraging
+
+/-! ### Section 4: `N(K_0)`-Free General-`m` Direct-Averaging Finite-Scale Saturation (`Theorem 1.5a`) -/
+
+section GeneralMDirectAveraging
+
+open Classical in
+/-- **Theorem 1.5a — `N(K_0)`-Free General-`m` Finite-Scale Saturation via Direct Block Averaging**:
+Replaces the projective covering `N`-bucket pigeonhole in
+`theorem1_3a_general_m_saturation_finite_scale` with `lemmaE_direct_averaging_three_eps`, directly
+producing a genuine block-`j_star` `𝒪_L`-line subslice `W_star` with
+`m * α ≥ projRate j_star W_star + 1 - 3 * ε` and ZERO `N(K_0)` covering loss. -/
+theorem theorem1_5a_general_m_direct_averaging_finite_scale {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {p m M K N_blk : ℕ} [Fact p.Prime]
+    [MeasurableSpace (TruncModule p m M)] [DiscreteMeasurableSpace (TruncModule p m M)]
+    (hm : 1 ≤ m) (hK : 1 ≤ K) (hN_blk : 1 ≤ N_blk) (hM : M = N_blk * K)
+    {X Y : Ω → TruncModule p m M}
+    (hX : Measurable X) (hY : Measurable Y) (hind : IndepFun X Y μ)
+    {A : Fin (2 * K + 1) → Ω → TruncModule p m M}
+    (hA : ∀ ℓ, Measurable (A ℓ))
+    (h_indep_AX : ∀ ℓ, IndepFun (A ℓ) X μ)
+    (h_self_sim : ∀ ℓ, IdentDistrib X (A ℓ + (homPow (lambdaShift p m M) ℓ.1) ∘ X) μ μ)
+    (projRate : Fin N_blk → AddSubgroup (TruncModule p m M) → ℝ)
+    (hproj : ∀ (j' : Fin N_blk) (W : AddSubgroup (TruncModule p m M)),
+      IsBlockOLLine p m M K N_blk j' W →
+      blockFilt p m M K N_blk j'.succ ≤ W →
+      W ≤ blockFilt p m M K N_blk j'.castSucc →
+      Nat.card (W ⧸ (blockFilt p m M K N_blk j'.succ).addSubgroupOf W) = p ^ K →
+      projRate j' W * ((K : ℝ) * Real.log (p : ℝ)) ≤
+        H[QuotientAddGroup.mk' W ∘ X |
+          QuotientAddGroup.mk' (blockFilt p m M K N_blk j'.castSucc) ∘ X ; μ])
+    {η γ c α ε epsConv epsM : ℝ} (hη0 : 0 < η) (hε : 0 ≤ ε)
+    (hc_eff_pos : 0 < c - 1 / (N_blk : ℝ))
+    (hadd : H[X + Y ; μ] - H[X ; μ] ≤
+      η * (2 : ℝ) ^ (-(Nat.ceil (2 / η) : ℤ)) * ((m : ℝ) * (M : ℝ) * Real.log (p : ℝ)))
+    (hY_ent : γ * ((m : ℝ) * (M : ℝ) * Real.log (p : ℝ)) ≤ H[Y ; μ])
+    (hc_le : c + 128 * (p : ℝ) ^ 3 * η ≤ γ)
+    (hX_upper : H[X ; μ] ≤ ((m : ℝ) * α + epsM) * ((M : ℝ) * Real.log (p : ℝ)))
+    (hsuperadd : ∀ j : Fin N_blk,
+      ((m : ℝ) * α - epsConv) * ((K : ℝ) * Real.log (p : ℝ)) ≤
+        H[QuotientAddGroup.mk' (blockFilt p m M K N_blk j.succ) ∘ X |
+          QuotientAddGroup.mk' (blockFilt p m M K N_blk j.castSucc) ∘ X ; μ])
+    (hepsConv_le : epsConv ≤ (c - 1 / (N_blk : ℝ)) * ε)
+    (hkl_le : ((2 * K + 1 : ℕ) : ℝ) * (1 + 128 * (p : ℝ) ^ 3) * η * (m : ℝ) ≤
+      (c - 1 / (N_blk : ℝ)) * ε)
+    (hepsM_le : epsM ≤ (c - 1 / (N_blk : ℝ)) * ε) :
+    ∃ (j_star : Fin N_blk) (W_star : AddSubgroup (TruncModule p m M)),
+      IsBlockOLLine p m M K N_blk j_star W_star ∧
+      blockFilt p m M K N_blk j_star.succ ≤ W_star ∧
+      W_star ≤ blockFilt p m M K N_blk j_star.castSucc ∧
+      Nat.card (W_star ⧸ (blockFilt p m M K N_blk j_star.succ).addSubgroupOf W_star) = p ^ K ∧
+      (m : ℝ) * α ≥ projRate j_star W_star + 1 - 3 * ε := by
+  set V_filt := blockFilt p m M K N_blk
+  obtain ⟨H, hdens, hkl⟩ := pfr_iterated_kl_bound_on_truncModule hm hK hN_blk hM
+    hX hY hind hA h_indep_AX h_self_sim hη0 hadd hY_ent hc_le
+  set H_tilde := iteratedSubgroupSpan (lambdaShift p m M) H (2 * K)
+  let S : Finset (Fin N_blk) := Finset.univ.filter fun j : Fin N_blk => gradedSlice V_filt H j ≠ ⊥
+  let good : Finset (Fin N_blk) := Finset.univ.filter fun j' : Fin N_blk =>
+    ∃ (j : Fin N_blk) (hj : j.val + 1 < N_blk), j' = ⟨j.val + 1, hj⟩ ∧ j ∈ S
+  have hgood_card : c * (N_blk : ℝ) - 1 ≤ (good.card : ℝ) := by
+    have hshift : (S.card : ℝ) - 1 ≤ (good.card : ℝ) := shifted_good_blocks_card_ge hN_blk S
+    have hS : c * (N_blk : ℝ) ≤ (S.card : ℝ) := hdens
+    linarith only [hshift, hS]
+  have hex_W : ∀ j' ∈ good,
+      ∃ W : AddSubgroup (TruncModule p m M),
+        IsBlockOLLine p m M K N_blk j' W ∧
+        V_filt j'.succ ≤ W ∧
+        W ≤ filtInter V_filt H_tilde j'.castSucc ⊔ V_filt j'.succ ∧
+        Nat.card (W ⧸ (V_filt j'.succ).addSubgroupOf W) = p ^ K := by
+    intro j' hj'
+    rcases (Finset.mem_filter.mp hj').2 with ⟨j, hj, rfl, hjS⟩
+    have hne : gradedSlice V_filt H j ≠ ⊥ := (Finset.mem_filter.mp hjS).2
+    exact next_block_exact_OL_line_subgroup hM H j hj hne
+  let W_of : Fin N_blk → AddSubgroup (TruncModule p m M) := fun j' =>
+    if h : j' ∈ good then Classical.choose (hex_W j' h) else ⊥
+  have hW_spec : ∀ j' (hj' : j' ∈ good),
+      IsBlockOLLine p m M K N_blk j' (W_of j') ∧
+      V_filt j'.succ ≤ W_of j' ∧
+      W_of j' ≤ filtInter V_filt H_tilde j'.castSucc ⊔ V_filt j'.succ ∧
+      Nat.card (W_of j' ⧸ (V_filt j'.succ).addSubgroupOf (W_of j')) = p ^ K := by
+    intro j' hj'
+    have hWeq : W_of j' = Classical.choose (hex_W j' hj') := by simp [W_of, hj']
+    rw [hWeq]
+    exact Classical.choose_spec (hex_W j' hj')
+  have hp2 : 2 ≤ p := (Fact.out : p.Prime).two_le
+  have hlogp_pos : 0 < Real.log (p : ℝ) :=
+    Real.log_pos (by exact_mod_cast (lt_of_lt_of_le Nat.one_lt_two hp2))
+  have hK_pos : (0 : ℝ) < (K : ℝ) := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hK)
+  have hN_blk_pos : (0 : ℝ) < (N_blk : ℝ) := by
+    exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hN_blk)
+  have hKlogp_pos : 0 < (K : ℝ) * Real.log (p : ℝ) := mul_pos hK_pos hlogp_pos
+  have hM_real : (M : ℝ) = (N_blk : ℝ) * (K : ℝ) := by exact_mod_cast hM
+  have hMlogp_pos : 0 < (M : ℝ) * Real.log (p : ℝ) := by
+    rw [hM_real]
+    exact mul_pos (mul_pos hN_blk_pos hK_pos) hlogp_pos
+  let H_blk : Fin N_blk → ℝ := fun j =>
+    H[QuotientAddGroup.mk' (V_filt j.succ) ∘ X |
+      QuotientAddGroup.mk' (V_filt j.castSucc) ∘ X ; μ]
+  let KL_blk : Fin N_blk → ℝ := fun j =>
+    Real.log (Nat.card (gradedSlice V_filt H_tilde j) : ℝ) -
+      H[QuotientAddGroup.mk' (V_filt j.succ) ∘ X |
+        ⟨QuotientAddGroup.mk' (filtInter V_filt H_tilde j.castSucc ⊔ V_filt j.succ) ∘ X,
+          QuotientAddGroup.mk' (V_filt j.castSucc) ∘ X⟩ ; μ]
+  let J : Finset ℕ := good.image Fin.val
+  have hJ_sub : J ⊆ Finset.range N_blk := by
+    intro k hk
+    rcases Finset.mem_image.mp hk with ⟨j', _, rfl⟩
+    exact Finset.mem_range.mpr j'.isLt
+  have hJ_card : J.card = good.card := Finset.card_image_of_injective good Fin.val_injective
+  have hJ_dens : c - 1 / (N_blk : ℝ) ≤ (J.card : ℝ) / (N_blk : ℝ) := by
+    rw [hJ_card]
+    have hrew : c - 1 / (N_blk : ℝ) = (c * (N_blk : ℝ) - 1) / (N_blk : ℝ) := by
+      field_simp [hN_blk_pos.ne']
+    rw [hrew]
+    exact div_le_div_of_nonneg_right hgood_card hN_blk_pos.le
+  let b_fn : ℕ → ℝ := fun k =>
+    if hk : k < N_blk then H_blk ⟨k, hk⟩ / ((K : ℝ) * Real.log (p : ℝ)) else 0
+  let p_fn : ℕ → ℝ := fun k =>
+    if hk : k < N_blk then projRate ⟨k, hk⟩ (W_of ⟨k, hk⟩) else 0
+  let kl_fn : ℕ → ℝ := fun k =>
+    if hk : k < N_blk then KL_blk ⟨k, hk⟩ / ((K : ℝ) * Real.log (p : ℝ)) else 0
+  have htel : ∑ j : Fin N_blk, H_blk j = H[X ; μ] :=
+    condEntropy_filtration_sum_eq V_filt (blockFilt_zero p m M K N_blk)
+      (blockFilt_last p m M K N_blk hM) (blockFilt_antitone p m M K N_blk) hX
+  have havg : (∑ k ∈ Finset.range N_blk, b_fn k) / (N_blk : ℝ) ≤ (m : ℝ) * α + epsM := by
+    have hsum_b : ∑ k ∈ Finset.range N_blk, b_fn k =
+        (∑ j : Fin N_blk, H_blk j) / ((K : ℝ) * Real.log (p : ℝ)) := by
+      rw [Finset.sum_div]
+      exact (Finset.sum_fin_eq_sum_range
+        (fun j : Fin N_blk => H_blk j / ((K : ℝ) * Real.log (p : ℝ)))).symm
+    rw [hsum_b, htel, div_div, show (K : ℝ) * Real.log (p : ℝ) * (N_blk : ℝ) =
+      (M : ℝ) * Real.log (p : ℝ) by rw [hM_real]; ring]
+    exact (div_le_iff₀ hMlogp_pos).mpr hX_upper
+  have hcompl : ∀ k ∈ Finset.range N_blk \ J, (m : ℝ) * α - epsConv ≤ b_fn k := by
+    intro k hk
+    have hk_lt : k < N_blk := Finset.mem_range.mp (Finset.mem_sdiff.mp hk).1
+    dsimp only [b_fn]
+    rw [dite_eq_left hk_lt]
+    exact (le_div_iff₀ hKlogp_pos).mpr (hsuperadd ⟨k, hk_lt⟩)
+  have hgood_pt : ∀ k ∈ J, p_fn k + 1 - kl_fn k ≤ b_fn k := by
+    intro k hk
+    rcases Finset.mem_image.mp hk with ⟨j', hj'_good, rfl⟩
+    obtain ⟨hW_line, hW_lo, hW_hi, hW_card⟩ := hW_spec j' hj'_good
+    have hG_le : filtInter V_filt H_tilde j'.castSucc ⊔ V_filt j'.succ ≤ V_filt j'.castSucc :=
+      sup_le inf_le_right (blockFilt_antitone p m M K N_blk (Fin.castSucc_le_succ j'))
+    have hW_le_curr : W_of j' ≤ V_filt j'.castSucc := hW_hi.trans hG_le
+    have hproj_j' :
+        projRate j' (W_of j') * ((K : ℝ) * Real.log (p : ℝ)) ≤
+          H[QuotientAddGroup.mk' (W_of j') ∘ X |
+            QuotientAddGroup.mk' (V_filt j'.castSucc) ∘ X ; μ] :=
+      hproj j' (W_of j') hW_line hW_lo hW_le_curr hW_card
+    have hchain_j' := condEntropy_subgroup_chain_rule (μ := μ) (V_curr := V_filt j'.castSucc) hW_lo hX
+    have hmono_j' := block_kl_deficit_mono_subslice (μ := μ) hW_lo hW_hi hG_le hX
+    rw [hW_card, Nat.cast_pow, Real.log_pow,
+      sup_quotient_card_eq_gradedSlice_card V_filt H_tilde j'] at hmono_j'
+    have hraw :
+        (projRate j' (W_of j') + 1) * ((K : ℝ) * Real.log (p : ℝ)) - KL_blk j' ≤ H_blk j' := by
+      dsimp only [H_blk, KL_blk]
+      linarith only [hproj_j', hchain_j', hmono_j']
+    dsimp only [b_fn, p_fn, kl_fn]
+    rw [dite_eq_left j'.isLt, dite_eq_left j'.isLt, dite_eq_left j'.isLt]
+    have hdiv := div_le_div_of_nonneg_right hraw hKlogp_pos.le
+    rw [sub_div, mul_div_cancel_right₀ _ hKlogp_pos.ne'] at hdiv
+    exact hdiv
+  have hkl_avg : (∑ k ∈ J, kl_fn k) / (N_blk : ℝ) ≤
+      ((2 * K + 1 : ℕ) : ℝ) * (1 + 128 * (p : ℝ) ^ 3) * η * (m : ℝ) := by
+    have hsum_kl_J : ∑ k ∈ J, kl_fn k =
+        (∑ j' ∈ good, KL_blk j') / ((K : ℝ) * Real.log (p : ℝ)) := by
+      rw [Finset.sum_image (fun _ _ _ _ h => Fin.val_injective h), Finset.sum_div]
+      refine Finset.sum_congr rfl fun j' _ => ?_
+      dsimp only [kl_fn]
+      rw [dite_eq_left j'.isLt]
+    have hsub_kl : ∑ j' ∈ good, KL_blk j' ≤
+        ((2 * K + 1 : ℕ) : ℝ) * (1 + 128 * (p : ℝ) ^ 3) * η *
+          ((m : ℝ) * (M : ℝ) * Real.log (p : ℝ)) := by
+      refine le_trans (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ good) ?_) hkl
+      intro j _ _
+      exact sub_nonneg.mpr (gradedSlice_condEntropy_le_log_card V_filt H_tilde j hX)
+    rw [hsum_kl_J, div_div, show (K : ℝ) * Real.log (p : ℝ) * (N_blk : ℝ) =
+      (M : ℝ) * Real.log (p : ℝ) by rw [hM_real]; ring]
+    refine (div_le_iff₀ hMlogp_pos).mpr ?_
+    have hrhs_eq :
+        (((2 * K + 1 : ℕ) : ℝ) * (1 + 128 * (p : ℝ) ^ 3) * η * (m : ℝ)) *
+          ((M : ℝ) * Real.log (p : ℝ)) =
+        ((2 * K + 1 : ℕ) : ℝ) * (1 + 128 * (p : ℝ) ^ 3) * η *
+          ((m : ℝ) * (M : ℝ) * Real.log (p : ℝ)) := by ring
+    rw [hrhs_eq]
+    exact hsub_kl
+  obtain ⟨k_star, hk_star_mem, hbound⟩ :=
+    lemmaE_direct_averaging_three_eps hN_blk hJ_sub hc_eff_pos hε hJ_dens havg hcompl hgood_pt
+      hkl_avg hepsM_le hepsConv_le hkl_le
+  rcases Finset.mem_image.mp hk_star_mem with ⟨j_star, hj_star_good, rfl⟩
+  obtain ⟨hW_line, hW_lo, hW_hi, hW_card⟩ := hW_spec j_star hj_star_good
+  have hG_le : filtInter V_filt H_tilde j_star.castSucc ⊔ V_filt j_star.succ ≤
+      V_filt j_star.castSucc :=
+    sup_le inf_le_right (blockFilt_antitone p m M K N_blk (Fin.castSucc_le_succ j_star))
+  have hW_le_curr : W_of j_star ≤ V_filt j_star.castSucc := hW_hi.trans hG_le
+  have hp_eq : p_fn j_star.val = projRate j_star (W_of j_star) := by
+    dsimp only [p_fn]
+    rw [dite_eq_left j_star.isLt]
+  rw [hp_eq] at hbound
+  exact ⟨j_star, W_of j_star, hW_line, hW_lo, hW_le_curr, hW_card, hbound⟩
+
+end GeneralMDirectAveraging
 
 end CharpEntropyInverse

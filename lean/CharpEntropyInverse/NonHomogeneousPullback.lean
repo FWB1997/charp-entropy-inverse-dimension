@@ -4,6 +4,7 @@ public import CharpEntropyInverse.AsymmetricPFRInverse
 public import CharpEntropyInverse.GradedFiltrationAndKL
 public import CharpEntropyInverse.UltrametricSuperadditivity
 public import CharpEntropyInverse.HochmanSaturationAssembly
+public import CharpEntropyInverse.EffectiveExactOverlaps
 public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.Data.Nat.Choose.Sum
@@ -30,6 +31,10 @@ This module proves unconditionally (ZERO `sorry`, ZERO custom axioms, ZERO warni
    - `parikhVectors`, `parikh_vector_card_le`
    - `pushforwardWeight`, `shannonEntropy_pushforward_ge_sub_log_fiber`
    - `nonhom_ultrametric_almost_superadditive_general`, `nonhom_ultrametric_almost_superadditive`
+5. **Section 5 — Crowning End-to-End Non-Homogeneous Finite-Scale Saturation Assembly (Theorem 1.5)**:
+   - `graded_slice_kl_sum_le_subgroupKLDeficit`
+   - `backward_pullback_kvm_graded_kl_sum`
+   - `theorem1_5_nonhom_finite_scale_saturation_assembly`
 -/
 
 @[expose] public section
@@ -1595,5 +1600,358 @@ theorem nonhom_ultrametric_almost_superadditive {W A B : Type*}
   rwa [hlog] at hdrop
 
 end ParikhAndAlmostSuperadditivity
+
+/-! ## Section 5: Crowning End-to-End Non-Homogeneous Finite-Scale Saturation Assembly (Theorem 1.5) -/
+
+section NonHomogeneousSaturationAssembly
+
+/-- Discrete measurable space on any quotient `V ⧸ K` of a discrete group `V`. -/
+local instance instDiscreteMeasurableSpaceQuotientS5 {V : Type*} [AddCommGroup V]
+    [MeasurableSpace V] [DiscreteMeasurableSpace V] (K : AddSubgroup V) :
+    DiscreteMeasurableSpace (V ⧸ K) :=
+  ⟨fun _ => measurableSet_quotient.mpr .of_discrete⟩
+
+/-- **Bridge Lemma — Subgroup KL Deficit to Graded-Slice KL Sum on `TruncModule p m M`**:
+Connects `subgroupKLDeficit id H_tilde μ_target.toMeasure` (produced by Engine 1's backward
+conditional-entropy pullback + KVM monomial sum) directly to the sum of graded-slice KL deficits
+over `blockFilt p m M K N_blk` via `theorem1_1_iv_graded_filtration_decomposition`. -/
+theorem graded_slice_kl_sum_le_subgroupKLDeficit
+    {p m M K N_blk : ℕ} [NeZero p] (hM : M = N_blk * K)
+    [MeasurableSpace (TruncModule p m M)] [DiscreteMeasurableSpace (TruncModule p m M)]
+    (H_tilde : AddSubgroup (TruncModule p m M))
+    (μ_target : PMF (TruncModule p m M)) :
+    let V_filt := blockFilt p m M K N_blk
+    ∑ j : Fin N_blk,
+      (Real.log (Nat.card (gradedSlice V_filt H_tilde j) : ℝ) -
+        H[QuotientAddGroup.mk' (V_filt j.succ) ∘ id |
+          ⟨QuotientAddGroup.mk' (filtInter V_filt H_tilde j.castSucc ⊔ V_filt j.succ) ∘ id,
+            QuotientAddGroup.mk' (V_filt j.castSucc) ∘ id⟩ ; μ_target.toMeasure]) ≤
+      subgroupKLDeficit id H_tilde μ_target.toMeasure := by
+  dsimp only
+  exact theorem1_1_iv_graded_filtration_decomposition (μ := μ_target.toMeasure)
+    (blockFilt p m M K N_blk)
+    (blockFilt_zero p m M K N_blk)
+    (blockFilt_last p m M K N_blk hM)
+    (blockFilt_antitone p m M K N_blk)
+    H_tilde measurable_id
+
+/-- **Engine 1 Combined Bound — Backward Pullback + KVM Sum + Graded-Filtration KL Decomposition**:
+Combines `backward_condEntropy_pullback_mixture_proj`, `backward_pullback_kvm_sum`, and
+`graded_slice_kl_sum_le_subgroupKLDeficit` on `H_tilde := Finset.univ.sup (fun c => (G_raw c).map (proj_c c))`. -/
+theorem backward_pullback_kvm_graded_kl_sum
+    {p m M K N_blk : ℕ} [NeZero p] (hM : M = N_blk * K)
+    [MeasurableSpace (TruncModule p m M)] [DiscreteMeasurableSpace (TruncModule p m M)]
+    {V W_mix ι : Type*}
+    [AddCommGroup V] [Fintype V] [DecidableEq V]
+    [MeasurableSpace V] [DiscreteMeasurableSpace V]
+    [Fintype W_mix] [DecidableEq W_mix]
+    [Fintype ι]
+    {V_comp : W_mix → Type*}
+    [∀ w, AddCommGroup (V_comp w)] [∀ w, Fintype (V_comp w)] [∀ w, DecidableEq (V_comp w)]
+    [∀ w, MeasurableSpace (V_comp w)] [∀ w, DiscreteMeasurableSpace (V_comp w)]
+    (p_mix : W_mix → ℝ≥0∞) (hp_mix : ∑ w : W_mix, p_mix w = 1)
+    (μ_comp : ∀ w : W_mix, PMF (V_comp w))
+    (b_mix : W_mix → V) (φ_mix : ∀ w : W_mix, V_comp w →+ V)
+    (H : AddSubgroup V) {kl_H : ℝ}
+    (hkl_H : subgroupKLDeficit id H
+      (((PMF.ofFintype p_mix hp_mix).bind
+        (fun w => (μ_comp w).map (fun y => b_mix w + φ_mix w y))).toMeasure) ≤ kl_H)
+    (η_idx : ι → W_mix)
+    (hη_pos : ∀ c : ι, 0 < (p_mix (η_idx c)).toReal)
+    (hφ_inj : ∀ c : ι, Function.Injective (φ_mix (η_idx c)))
+    (G_raw : ∀ c : ι, AddSubgroup (V_comp (η_idx c)))
+    (hG_raw : ∀ c : ι, (G_raw c).map (φ_mix (η_idx c)) = H ⊓ (φ_mix (η_idx c)).range)
+    (proj_c : ∀ c : ι, V_comp (η_idx c) →+ TruncModule p m M)
+    (μ_target : PMF (TruncModule p m M))
+    (hμ_target : ∀ c : ι, (μ_comp (η_idx c)).map (proj_c c) = μ_target) :
+    let V_filt := blockFilt p m M K N_blk
+    let H_tilde : AddSubgroup (TruncModule p m M) :=
+      Finset.univ.sup (fun c : ι => (G_raw c).map (proj_c c))
+    subgroupKLDeficit id H_tilde μ_target.toMeasure ≤
+      ∑ c : ι, (kl_H + pmfShannonH (PMF.ofFintype p_mix hp_mix)) / (p_mix (η_idx c)).toReal ∧
+    ∑ j : Fin N_blk,
+      (Real.log (Nat.card (gradedSlice V_filt H_tilde j) : ℝ) -
+        H[QuotientAddGroup.mk' (V_filt j.succ) ∘ id |
+          ⟨QuotientAddGroup.mk' (filtInter V_filt H_tilde j.castSucc ⊔ V_filt j.succ) ∘ id,
+            QuotientAddGroup.mk' (V_filt j.castSucc) ∘ id⟩ ; μ_target.toMeasure]) ≤
+      ∑ c : ι, (kl_H + pmfShannonH (PMF.ofFintype p_mix hp_mix)) / (p_mix (η_idx c)).toReal := by
+  dsimp only
+  let H_tilde : AddSubgroup (TruncModule p m M) :=
+    Finset.univ.sup (fun c : ι => (G_raw c).map (proj_c c))
+  have hkvm : subgroupKLDeficit id H_tilde μ_target.toMeasure ≤
+      ∑ c : ι, (kl_H + pmfShannonH (PMF.ofFintype p_mix hp_mix)) / (p_mix (η_idx c)).toReal := by
+    refine backward_pullback_kvm_sum μ_target (fun c : ι => (G_raw c).map (proj_c c))
+      kl_H (pmfShannonH (PMF.ofFintype p_mix hp_mix)) (fun c : ι => (p_mix (η_idx c)).toReal) ?_
+    intro c
+    have hpull := backward_condEntropy_pullback_mixture_proj p_mix hp_mix μ_comp b_mix φ_mix H
+      (η_idx c) (hη_pos c) (hφ_inj c) (G_raw c) (hG_raw c) (proj_c c)
+    rw [hμ_target c] at hpull
+    have hmono :
+        (subgroupKLDeficit id H
+          (((PMF.ofFintype p_mix hp_mix).bind
+            (fun w => (μ_comp w).map (fun y => b_mix w + φ_mix w y))).toMeasure) +
+          pmfShannonH (PMF.ofFintype p_mix hp_mix)) / (p_mix (η_idx c)).toReal ≤
+        (kl_H + pmfShannonH (PMF.ofFintype p_mix hp_mix)) / (p_mix (η_idx c)).toReal :=
+      div_le_div_of_nonneg_right (add_le_add hkl_H le_rfl) (le_of_lt (hη_pos c))
+    exact hpull.trans hmono
+  exact ⟨hkvm, (graded_slice_kl_sum_le_subgroupKLDeficit hM H_tilde μ_target).trans hkvm⟩
+
+open Classical in
+/-- **Theorem 1.5 — Crowning End-to-End Non-Homogeneous Finite-Scale Saturation Assembly**:
+Wires all three core non-homogeneous engines end-to-end on `TruncModule p m M`
+(matching `paper/main.tex` Theorem 1.5 / Lemma 4.3, prime-field residue case `f_L = 1`):
+
+1. **Engine 1 (Backward Pullback + KVM Monomial Sum + Graded-Filtration KL Decomposition)**:
+   Calls `backward_condEntropy_pullback_mixture_proj`, `backward_pullback_kvm_sum`, and
+   `theorem1_1_iv_graded_filtration_decomposition` on the finite mixture `μ`, PFR subgroup `H`,
+   and finite word/monomial family `ι` to bound the graded-slice KL sum of
+   `H_tilde := Finset.univ.sup (fun c => (G_raw c).map (proj_c c))` on `μ_target`.
+2. **Engine 2 (Corrected Shifted-Block `𝒪_L`-Line Fill, `j' = j - q₀ + 2`)**:
+   Calls `shifted_block_OL_line_fill_corrected` on every interior block `j ∈ S_int` to construct
+   a genuine rank-`K` `𝒪_L`-line subgroup `W(j')` at each shifted block `j' = j - q₀ + 2`
+   (injective image `J_shift` of `S_int`, preserving density `≥ c_int`).
+3. **Engine 3 (`N(K₀)`-Free Direct Block Averaging)**:
+   Combines `condEntropy_subgroup_chain_rule`, `block_kl_deficit_mono_subslice`,
+   `sup_quotient_card_eq_gradedSlice_card`, `condEntropy_filtration_sum_eq`, and
+   `lemmaE_direct_averaging_three_eps` to extract an explicit shifted block `j_star` and
+   `𝒪_L`-line subgroup `W_star` satisfying `(m : ℝ) * α ≥ projRate j_star W_star + 1 - 3 * ε`
+   with ZERO projective covering loss `N(K₀)`. -/
+theorem theorem1_5_nonhom_finite_scale_saturation_assembly
+    {p m M K N_blk s₀ S₀ C₀ q₀ : ℕ} [Fact p.Prime]
+    [MeasurableSpace (TruncModule p m M)] [DiscreteMeasurableSpace (TruncModule p m M)]
+    (hK : 1 ≤ K) (hN_blk : 1 ≤ N_blk) (hM : M = N_blk * K)
+    (hs₀ : s₀ < K) (hSC : C₀ ≤ S₀) (hdiv : S₀ - C₀ + s₀ = q₀ * K)
+    {V W_mix ι : Type*}
+    [AddCommGroup V] [Fintype V] [DecidableEq V]
+    [MeasurableSpace V] [DiscreteMeasurableSpace V]
+    [Fintype W_mix] [DecidableEq W_mix]
+    [Fintype ι]
+    {V_comp : W_mix → Type*}
+    [∀ w, AddCommGroup (V_comp w)] [∀ w, Fintype (V_comp w)] [∀ w, DecidableEq (V_comp w)]
+    [∀ w, MeasurableSpace (V_comp w)] [∀ w, DiscreteMeasurableSpace (V_comp w)]
+    (p_mix : W_mix → ℝ≥0∞) (hp_mix : ∑ w : W_mix, p_mix w = 1)
+    (μ_comp : ∀ w : W_mix, PMF (V_comp w))
+    (b_mix : W_mix → V) (φ_mix : ∀ w : W_mix, V_comp w →+ V)
+    (H : AddSubgroup V) {kl_H : ℝ}
+    (hkl_H : subgroupKLDeficit id H
+      (((PMF.ofFintype p_mix hp_mix).bind
+        (fun w => (μ_comp w).map (fun y => b_mix w + φ_mix w y))).toMeasure) ≤ kl_H)
+    (η_idx : ι → W_mix)
+    (hη_pos : ∀ c : ι, 0 < (p_mix (η_idx c)).toReal)
+    (hφ_inj : ∀ c : ι, Function.Injective (φ_mix (η_idx c)))
+    (G_raw : ∀ c : ι, AddSubgroup (V_comp (η_idx c)))
+    (hG_raw : ∀ c : ι, (G_raw c).map (φ_mix (η_idx c)) = H ⊓ (φ_mix (η_idx c)).range)
+    (proj_c : ∀ c : ι, V_comp (η_idx c) →+ TruncModule p m M)
+    (μ_target : PMF (TruncModule p m M))
+    (hμ_target : ∀ c : ι, (μ_comp (η_idx c)).map (proj_c c) = μ_target)
+    (S_int : Finset (Fin N_blk)) {c_int : ℝ} (hc_int : 0 < c_int)
+    (hS_int_dens : c_int ≤ (S_int.card : ℝ) / (N_blk : ℝ))
+    (hS_int_lo : ∀ j ∈ S_int, q₀ ≤ j.val)
+    (hS_int_hi : ∀ j ∈ S_int, j.val - q₀ + 2 < N_blk)
+    (hwitness : ∀ j ∈ S_int,
+      ∃ (r_j : ℕ) (_ : r_j < K) (i₀_j : Fin m) (w₀_j : TruncModule p m M)
+        (hd₀ : (j.val * K + r_j) - (S₀ - C₀) < M),
+        w₀_j i₀_j ⟨(j.val * K + r_j) - (S₀ - C₀), hd₀⟩ ≠ 0 ∧
+        (∀ (i : Fin m) (t : Fin M), t.val < (j.val * K + r_j) - (S₀ - C₀) → w₀_j i t = 0) ∧
+        (∀ l : ℕ, l < 3 * K →
+          homPow (lambdaShift p m M) l w₀_j ∈
+            Finset.univ.sup (fun c : ι => (G_raw c).map (proj_c c))))
+    (projRate : Fin N_blk → AddSubgroup (TruncModule p m M) → ℝ)
+    (hproj : ∀ (j' : Fin N_blk) (W : AddSubgroup (TruncModule p m M)),
+      IsBlockOLLine p m M K N_blk j' W →
+      blockFilt p m M K N_blk j'.succ ≤ W →
+      W ≤ blockFilt p m M K N_blk j'.castSucc →
+      Nat.card (W ⧸ (blockFilt p m M K N_blk j'.succ).addSubgroupOf W) = p ^ K →
+      projRate j' W * ((K : ℝ) * Real.log (p : ℝ)) ≤
+        H[QuotientAddGroup.mk' W ∘ id |
+          QuotientAddGroup.mk' (blockFilt p m M K N_blk j'.castSucc) ∘ id ; μ_target.toMeasure])
+    {α epsM epsConv ε : ℝ} (hε : 0 ≤ ε)
+    (hμ_upper : H[id ; μ_target.toMeasure] ≤
+      ((m : ℝ) * α + epsM) * ((M : ℝ) * Real.log (p : ℝ)))
+    (hsuperadd : ∀ j : Fin N_blk,
+      ((m : ℝ) * α - epsConv) * ((K : ℝ) * Real.log (p : ℝ)) ≤
+        H[QuotientAddGroup.mk' (blockFilt p m M K N_blk j.succ) ∘ id |
+          QuotientAddGroup.mk' (blockFilt p m M K N_blk j.castSucc) ∘ id ; μ_target.toMeasure])
+    (hkl_budget :
+      (∑ c : ι, (kl_H + pmfShannonH (PMF.ofFintype p_mix hp_mix)) / (p_mix (η_idx c)).toReal) /
+        ((M : ℝ) * Real.log (p : ℝ)) ≤ c_int * ε)
+    (hepsM_le : epsM ≤ c_int * ε)
+    (hepsConv_le : epsConv ≤ c_int * ε) :
+    ∃ (j_star : Fin N_blk) (W_star : AddSubgroup (TruncModule p m M)),
+      (∃ j ∈ S_int, j_star.val = j.val - q₀ + 2) ∧
+      IsBlockOLLine p m M K N_blk j_star W_star ∧
+      blockFilt p m M K N_blk j_star.succ ≤ W_star ∧
+      W_star ≤ blockFilt p m M K N_blk j_star.castSucc ∧
+      Nat.card (W_star ⧸ (blockFilt p m M K N_blk j_star.succ).addSubgroupOf W_star) = p ^ K ∧
+      (m : ℝ) * α ≥ projRate j_star W_star + 1 - 3 * ε := by
+  have hp : p.Prime := Fact.out
+  have : NeZero p := ⟨hp.ne_zero⟩
+  set V_filt := blockFilt p m M K N_blk
+  set H_tilde : AddSubgroup (TruncModule p m M) :=
+    Finset.univ.sup (fun c : ι => (G_raw c).map (proj_c c))
+  set Klogp : ℝ := (K : ℝ) * Real.log (p : ℝ)
+  have hK_pos : (0 : ℝ) < (K : ℝ) := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hK)
+  have hN_pos : (0 : ℝ) < (N_blk : ℝ) := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hN_blk)
+  have hlogp_pos : 0 < Real.log (p : ℝ) := Real.log_pos (by exact_mod_cast hp.one_lt)
+  have hKlogp_pos : 0 < Klogp := mul_pos hK_pos hlogp_pos
+  have hM_real : (M : ℝ) = (N_blk : ℝ) * (K : ℝ) := by exact_mod_cast hM
+  have hMlogp_eq : (M : ℝ) * Real.log (p : ℝ) = (N_blk : ℝ) * Klogp := by
+    dsimp [Klogp]
+    rw [hM_real]
+    ring
+  have hMlogp_pos : 0 < (M : ℝ) * Real.log (p : ℝ) := by
+    rw [hMlogp_eq]
+    exact mul_pos hN_pos hKlogp_pos
+  -- Engine 1: Backward Conditional-Entropy Pullback + KVM Monomial Sum + Graded-Filtration KL Sum
+  have hkl_sum :=
+    (backward_pullback_kvm_graded_kl_sum hM p_mix hp_mix μ_comp b_mix φ_mix
+      H hkl_H η_idx hη_pos hφ_inj G_raw hG_raw proj_c μ_target hμ_target).2
+  -- Engine 2: Corrected Shifted-Block `𝒪_L`-Line Fill on `J_shift = { j - q₀ + 2 | j ∈ S_int }`
+  let J_shift : Finset ℕ := S_int.image (fun j : Fin N_blk => j.val - q₀ + 2)
+  have hJ_sub : J_shift ⊆ Finset.range N_blk := by
+    intro k hk
+    obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hk
+    exact Finset.mem_range.mpr (hS_int_hi j hj)
+  have hJ_card : J_shift.card = S_int.card := by
+    refine Finset.card_image_of_injOn ?_
+    intro j₁ hj₁ j₂ hj₂ hEq
+    dsimp only at hEq
+    have h1 : q₀ ≤ j₁.val := hS_int_lo j₁ hj₁
+    have h2 : q₀ ≤ j₂.val := hS_int_lo j₂ hj₂
+    exact Fin.ext (by omega)
+  have hJ_dens : c_int ≤ (J_shift.card : ℝ) / (N_blk : ℝ) := by
+    rw [hJ_card]
+    exact hS_int_dens
+  have hex_W : ∀ k (hk : k ∈ J_shift),
+      let j' : Fin N_blk := ⟨k, Finset.mem_range.mp (hJ_sub hk)⟩
+      ∃ W : AddSubgroup (TruncModule p m M),
+        IsBlockOLLine p m M K N_blk j' W ∧
+        V_filt j'.succ ≤ W ∧
+        W ≤ filtInter V_filt H_tilde j'.castSucc ⊔ V_filt j'.succ ∧
+        Nat.card (W ⧸ (V_filt j'.succ).addSubgroupOf W) = p ^ K := by
+    intro k hk
+    dsimp only
+    obtain ⟨j, hjS, hjk⟩ := Finset.mem_image.mp hk
+    obtain ⟨r_j, hr_j, i₀_j, w₀_j, hd₀, hw₀_ne, hw₀_zero, hshifts⟩ := hwitness j hjS
+    have hj_lo : q₀ ≤ j.val := hS_int_lo j hjS
+    have hj_hi : j.val - q₀ + 2 < N_blk := hS_int_hi j hjS
+    obtain ⟨W, hW_line, hW_lo, hW_hi, hW_card, _⟩ :=
+      shifted_block_OL_line_fill_corrected hM hK hr_j hs₀ hSC hdiv hj_lo hj_hi
+        H_tilde w₀_j i₀_j hd₀ hw₀_ne hw₀_zero hshifts
+    have hj'_eq : (⟨j.val - q₀ + 2, hj_hi⟩ : Fin N_blk) =
+        ⟨k, Finset.mem_range.mp (hJ_sub hk)⟩ := Fin.ext hjk
+    rw [← hj'_eq]
+    exact ⟨W, hW_line, hW_lo, hW_hi, hW_card⟩
+  let W_of : ℕ → AddSubgroup (TruncModule p m M) := fun k =>
+    if hk : k ∈ J_shift then Classical.choose (hex_W k hk) else ⊥
+  have hW_spec : ∀ k (hk : k ∈ J_shift),
+      let j' : Fin N_blk := ⟨k, Finset.mem_range.mp (hJ_sub hk)⟩
+      IsBlockOLLine p m M K N_blk j' (W_of k) ∧
+      V_filt j'.succ ≤ W_of k ∧
+      W_of k ≤ filtInter V_filt H_tilde j'.castSucc ⊔ V_filt j'.succ ∧
+      Nat.card (W_of k ⧸ (V_filt j'.succ).addSubgroupOf (W_of k)) = p ^ K := by
+    intro k hk
+    have hWeq : W_of k = Classical.choose (hex_W k hk) := by simp [W_of, hk]
+    dsimp only
+    rw [hWeq]
+    exact Classical.choose_spec (hex_W k hk)
+  -- Engine 3: `N(K₀)`-Free Direct Block Averaging via `lemmaE_direct_averaging_three_eps`
+  let H_blk : Fin N_blk → ℝ := fun j =>
+    H[QuotientAddGroup.mk' (V_filt j.succ) ∘ id |
+      QuotientAddGroup.mk' (V_filt j.castSucc) ∘ id ; μ_target.toMeasure]
+  let kl_blk : Fin N_blk → ℝ := fun j =>
+    Real.log (Nat.card (gradedSlice V_filt H_tilde j) : ℝ) -
+      H[QuotientAddGroup.mk' (V_filt j.succ) ∘ id |
+        ⟨QuotientAddGroup.mk' (filtInter V_filt H_tilde j.castSucc ⊔ V_filt j.succ) ∘ id,
+          QuotientAddGroup.mk' (V_filt j.castSucc) ∘ id⟩ ; μ_target.toMeasure]
+  let b_nat : ℕ → ℝ := fun k =>
+    if hk : k < N_blk then H_blk ⟨k, hk⟩ / Klogp else 0
+  let kl_nat : ℕ → ℝ := fun k =>
+    if hk : k < N_blk then kl_blk ⟨k, hk⟩ / Klogp else 0
+  let projRate_nat : ℕ → ℝ := fun k =>
+    if hk : k < N_blk then projRate ⟨k, hk⟩ (W_of k) else 0
+  have hsum_b : ∑ k ∈ Finset.range N_blk, b_nat k = H[id ; μ_target.toMeasure] / Klogp := by
+    have hfin : ∑ k ∈ Finset.range N_blk, b_nat k = ∑ j : Fin N_blk, H_blk j / Klogp := by
+      rw [← Fin.sum_univ_eq_sum_range]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      simp [b_nat, j.isLt]
+    rw [hfin, ← Finset.sum_div]
+    congr 1
+    exact condEntropy_filtration_sum_eq V_filt (blockFilt_zero p m M K N_blk)
+      (blockFilt_last p m M K N_blk hM) (blockFilt_antitone p m M K N_blk) measurable_id
+  have havg : (∑ k ∈ Finset.range N_blk, b_nat k) / (N_blk : ℝ) ≤ (m : ℝ) * α + epsM := by
+    rw [hsum_b, div_div, mul_comm Klogp (N_blk : ℝ), ← hMlogp_eq, div_le_iff₀ hMlogp_pos]
+    exact hμ_upper
+  have hcompl : ∀ k ∈ Finset.range N_blk \ J_shift, (m : ℝ) * α - epsConv ≤ b_nat k := by
+    intro k hk
+    have hk_lt : k < N_blk := Finset.mem_range.mp (Finset.mem_sdiff.mp hk).1
+    simp only [b_nat, hk_lt, ↓reduceDIte]
+    exact (le_div_iff₀ hKlogp_pos).mpr (hsuperadd ⟨k, hk_lt⟩)
+  have hgood : ∀ k ∈ J_shift, projRate_nat k + 1 - kl_nat k ≤ b_nat k := by
+    intro k hk
+    have hk_lt : k < N_blk := Finset.mem_range.mp (hJ_sub hk)
+    let j' : Fin N_blk := ⟨k, hk_lt⟩
+    obtain ⟨hW_line, hW_lo, hW_hi, hW_card⟩ := hW_spec k hk
+    have hG_le : filtInter V_filt H_tilde j'.castSucc ⊔ V_filt j'.succ ≤ V_filt j'.castSucc :=
+      sup_le inf_le_right (blockFilt_antitone p m M K N_blk (Fin.castSucc_le_succ j'))
+    have hW_le_curr : W_of k ≤ V_filt j'.castSucc := hW_hi.trans hG_le
+    have hproj_k := hproj j' (W_of k) hW_line hW_lo hW_le_curr hW_card
+    have hchain_k := condEntropy_subgroup_chain_rule (μ := μ_target.toMeasure)
+      (V_curr := V_filt j'.castSucc) hW_lo measurable_id
+    have hmono_k := block_kl_deficit_mono_subslice (μ := μ_target.toMeasure)
+      hW_lo hW_hi hG_le measurable_id
+    rw [hW_card, Nat.cast_pow, Real.log_pow,
+      sup_quotient_card_eq_gradedSlice_card V_filt H_tilde j'] at hmono_k
+    have hmul_le : (projRate j' (W_of k) + 1) * Klogp - kl_blk j' ≤ H_blk j' := by
+      dsimp only [H_blk, kl_blk, Klogp]
+      linarith only [hproj_k, hchain_k, hmono_k]
+    simp only [projRate_nat, kl_nat, b_nat, hk_lt, ↓reduceDIte]
+    have hdiv_le : ((projRate j' (W_of k) + 1) * Klogp - kl_blk j') / Klogp ≤
+        H_blk j' / Klogp :=
+      div_le_div_of_nonneg_right hmul_le hKlogp_pos.le
+    have hrew : ((projRate j' (W_of k) + 1) * Klogp - kl_blk j') / Klogp =
+        projRate j' (W_of k) + 1 - kl_blk j' / Klogp := by
+      rw [sub_div, mul_div_cancel_right₀ _ hKlogp_pos.ne']
+    rwa [hrew] at hdiv_le
+  have hkl_nonneg : ∀ k ∈ Finset.range N_blk, 0 ≤ kl_nat k := by
+    intro k hk
+    have hk_lt : k < N_blk := Finset.mem_range.mp hk
+    simp only [kl_nat, hk_lt, ↓reduceDIte]
+    exact div_nonneg
+      (sub_nonneg.mpr (gradedSlice_condEntropy_le_log_card V_filt H_tilde ⟨k, hk_lt⟩ measurable_id))
+      hKlogp_pos.le
+  have hkl :
+      (∑ k ∈ J_shift, kl_nat k) / (N_blk : ℝ) ≤
+        (∑ c : ι, (kl_H + pmfShannonH (PMF.ofFintype p_mix hp_mix)) / (p_mix (η_idx c)).toReal) /
+          ((M : ℝ) * Real.log (p : ℝ)) := by
+    have hsub : ∑ k ∈ J_shift, kl_nat k ≤ ∑ k ∈ Finset.range N_blk, kl_nat k :=
+      Finset.sum_le_sum_of_subset_of_nonneg hJ_sub fun k hk _ => hkl_nonneg k hk
+    have hsum_kl : ∑ k ∈ Finset.range N_blk, kl_nat k = (∑ j : Fin N_blk, kl_blk j) / Klogp := by
+      rw [← Fin.sum_univ_eq_sum_range, Finset.sum_div]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      simp [kl_nat, j.isLt]
+    calc
+      (∑ k ∈ J_shift, kl_nat k) / (N_blk : ℝ)
+          ≤ (∑ k ∈ Finset.range N_blk, kl_nat k) / (N_blk : ℝ) :=
+            div_le_div_of_nonneg_right hsub hN_pos.le
+      _ = (∑ j : Fin N_blk, kl_blk j) / ((M : ℝ) * Real.log (p : ℝ)) := by
+            rw [hsum_kl, div_div, mul_comm Klogp (N_blk : ℝ), ← hMlogp_eq]
+      _ ≤ (∑ c : ι, (kl_H + pmfShannonH (PMF.ofFintype p_mix hp_mix)) / (p_mix (η_idx c)).toReal) /
+            ((M : ℝ) * Real.log (p : ℝ)) :=
+            div_le_div_of_nonneg_right hkl_sum hMlogp_pos.le
+  obtain ⟨k_star, hk_star_mem, hmα⟩ :=
+    lemmaE_direct_averaging_three_eps hN_blk hJ_sub hc_int hε hJ_dens
+      havg hcompl hgood hkl hepsM_le hepsConv_le hkl_budget
+  have hk_star_lt : k_star < N_blk := Finset.mem_range.mp (hJ_sub hk_star_mem)
+  let j_star : Fin N_blk := ⟨k_star, hk_star_lt⟩
+  obtain ⟨j₀, hj₀S, hj₀_eq⟩ := Finset.mem_image.mp hk_star_mem
+  obtain ⟨hW_line, hW_lo, hW_hi, hW_card⟩ := hW_spec k_star hk_star_mem
+  have hG_le : filtInter V_filt H_tilde j_star.castSucc ⊔ V_filt j_star.succ ≤ V_filt j_star.castSucc :=
+    sup_le inf_le_right (blockFilt_antitone p m M K N_blk (Fin.castSucc_le_succ j_star))
+  have hW_le_curr : W_of k_star ≤ V_filt j_star.castSucc := hW_hi.trans hG_le
+  simp only [projRate_nat, hk_star_lt, ↓reduceDIte] at hmα
+  exact ⟨j_star, W_of k_star, ⟨j₀, hj₀S, hj₀_eq.symm⟩, hW_line, hW_lo, hW_le_curr, hW_card, hmα⟩
+
+end NonHomogeneousSaturationAssembly
 
 end CharpEntropyInverse
