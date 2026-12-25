@@ -1,0 +1,23 @@
+{
+  "title": "Positive-Characteristic Exact Overlaps for Algebraic Digit Sets in Rank 1, Effective Entropic PFR Inverse Theory, and Non-Homogeneous L-Subspace Saturation over F_q((t))",
+  "description": "Release v1.0.0: AMS-art manuscript (27 verified references), 13 zero-seed deterministic finite-ring numerical controls (C1-C13, Python 3 stdlib only), and Lean 4.36.0 formalization (10 files, 12,679 lines, 298 public theorems/lemmas, 156 #print axioms-audited flagship theorems importing only mathlib4 and teorth/pfr, zero sorry, zero warnings, standard axioms only) establishing an effective asymmetric entropic Polynomial Freiman-Ruzsa (PFR) inverse theory, ultrametric L^q-superadditivity and Besicovitch-free exact-dimensionality, scale-free single-exponential rank-1 entropy growth, Goldilocks resultant unconditional exponential separation for algebraic digit sets (yielding the unconditional characteristic-p exact overlaps dimension formula in rank d = 1), unified homogeneous and non-homogeneous Hochman L-subspace saturation over the minimal closed contraction subfield L, characteristic-free Cayley-Hamilton algebraic separation, and sharp Artin-Schreier, transcendence-degree-2 Liouville, and Frobenius slope-collapse obstructions over F_q((t)). Companion repository: https://github.com/FWB1997/charp-entropy-inverse-dimension",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "FWB1997",
+      "orcid": "0009-0007-9713-4257"
+    }
+  ],
+  "keywords": [
+    "positive-characteristic local fields",
+    "exact overlaps conjecture",
+    "entropic Polynomial Freiman-Ruzsa",
+    "self-similar measures",
+    "Hochman entropy inverse theorem",
+    "Sylvester resultant",
+    "Lean 4",
+    "formal verification"
+  ],
+  "notes": "Authorship & AI Transparency Notice: Substantial mathematical conceptualization, proof construction, manuscript drafting, deterministic numerical verification, and Lean 4.36.0 formalization were carried out by Gemini 4 Neon under human research direction, audit protocol enforcement, and release stewardship. Independent machine verification is provided by the Lean 4.36.0 kernel (10 files, 12,679 lines, 298 public theorems/lemmas, 156 #print axioms-audited flagship theorems strictly within {propext, Classical.choice, Quot.sound}, zero sorry, zero warnings, importing only mathlib4 and teorth/pfr) and automated GitHub Actions CI."
+}
