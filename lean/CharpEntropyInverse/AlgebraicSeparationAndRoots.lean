@@ -7,6 +7,9 @@ public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.FieldTheory.Finite.Basic
+public import Mathlib.LinearAlgebra.FreeModule.PID
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
+public import Mathlib.RingTheory.Algebraic.Basic
 
 /-!
 # Algebraic Exponential Separation, Artin–Schreier Bound, and Degree-1 Root Distance
@@ -934,5 +937,479 @@ theorem exceptional_hausdorff_sum_converges
     congr 1
     ring
   rw [hpow, mul_pow, ← pow_mul, mul_assoc]
+
+/-! ## Section 6: Genuine `IsAlgebraic` Homogeneous and Non-Homogeneous Separation -/
+
+/-- The finite-word address map `φ_{w_0} ∘ ⋯ ∘ φ_{w_{n-1}}(0)` for a homogeneous affine IFS
+`φ_i(x) = λ * x + b_i` over `F[[t]]`. -/
+noncomputable def wordPoint {F : Type*} [CommRing F] {k : ℕ}
+    (lam : PowerSeries F) (b : Fin k → PowerSeries F) {n : ℕ} (w : Fin n → Fin k) :
+    PowerSeries F :=
+  ∑ j : Fin n, lam ^ j.1 * b (w j)
+
+/-- The finite-word address map `φ_{w_0} ∘ ⋯ ∘ φ_{w_{n-1}}(0)` for a non-homogeneous affine IFS
+`φ_i(x) = λ_i * x + b_i` over `F[[t]]`. -/
+noncomputable def nonhomWordPoint {F : Type*} [CommRing F] {k : ℕ}
+    (lam b : Fin k → PowerSeries F) {n : ℕ} (w : Fin n → Fin k) :
+    PowerSeries F :=
+  ∑ j : Fin n, (∏ r : Fin j.1, lam (w ⟨r.1, lt_trans r.2 j.2⟩)) * b (w j)
+
+/-- Prefix composition recurrence for `nonhomWordPoint`: prepending letter `i` applies `φ_i`. -/
+lemma nonhomWordPoint_cons {F : Type*} [CommRing F] {k n : ℕ}
+    (lam b : Fin k → PowerSeries F) (i : Fin k) (w : Fin n → Fin k) :
+    nonhomWordPoint lam b (Fin.cons i w) = lam i * nonhomWordPoint lam b w + b i := by
+  let w' : Fin (n + 1) → Fin k := Fin.cons i w
+  change nonhomWordPoint lam b w' = lam i * nonhomWordPoint lam b w + b i
+  unfold nonhomWordPoint
+  rw [Fin.sum_univ_succ, Finset.mul_sum, add_comm]
+  congr 1
+  · refine Finset.sum_congr rfl fun j _ => ?_
+    rw [← mul_assoc]
+    have hw_succ : w' j.succ = w j := by simp [w']
+    rw [hw_succ]
+    congr 1
+    change (∏ r : Fin (j.1 + 1), lam (w' ⟨r.1, lt_trans r.2 (Nat.succ_lt_succ j.2)⟩)) =
+      lam i * ∏ r : Fin j.1, lam (w ⟨r.1, lt_trans r.2 j.2⟩)
+    rw [Fin.prod_univ_succ]
+    congr 1
+  · have hw0 : w' 0 = i := by simp [w']
+    rw [hw0]
+    change (∏ r : Fin 0, lam (w' ⟨r.1, lt_trans r.2 (Nat.zero_lt_succ n)⟩)) * b i = b i
+    simp
+
+/-- A nonzero polynomial embeds to a nonzero power series. -/
+lemma poly_coe_ne_zero {F : Type*} [Semiring F] {g : Polynomial F} (hg : g ≠ 0) :
+    (g : PowerSeries F) ≠ 0 := by
+  intro h0
+  apply hg
+  ext m
+  have := congrArg (PowerSeries.coeff m) h0
+  simpa [Polynomial.coeff_coe] using this
+
+/-- Clearing the leading coefficient of an annihilating polynomial turns any element of `F[[t]]`
+that is `IsAlgebraic` over `F[t]` into an `IsIntegral` multiple `g * x` with `g ≠ 0`. -/
+lemma exists_poly_mul_isIntegral_of_isAlgebraic {F : Type*} [Field F]
+    {x : PowerSeries F} (hx : IsAlgebraic (Polynomial F) x) :
+    ∃ g : Polynomial F, g ≠ 0 ∧ IsIntegral (Polynomial F) ((g : PowerSeries F) * x) := by
+  obtain ⟨p, hp_ne, hp_eval⟩ := hx
+  let a : Polynomial F := p.leadingCoeff
+  have ha : a ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hp_ne
+  let d : ℕ := p.natDegree
+  have hd_pos : 0 < d := by
+    by_contra h0
+    have hd0 : p.natDegree = 0 := by omega
+    have hp_eq : p = Polynomial.C (p.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero hd0
+    have hc0 : p.coeff 0 ≠ 0 := by
+      intro hc
+      apply hp_ne
+      rw [hp_eq, hc, map_zero]
+    rw [hp_eq, Polynomial.aeval_C, algebraMap_poly_to_powerSeries] at hp_eval
+    exact poly_coe_ne_zero hc0 hp_eval
+  refine ⟨a, ha, ?_⟩
+  let q : Polynomial (Polynomial F) :=
+    Polynomial.X ^ d +
+      ∑ i ∈ Finset.range d, Polynomial.C (a ^ (d - 1 - i) * p.coeff i) * Polynomial.X ^ i
+  refine ⟨q, ?_, ?_⟩
+  · have hdeg_sum : (∑ i ∈ Finset.range d,
+        Polynomial.C (a ^ (d - 1 - i) * p.coeff i) * Polynomial.X ^ i).degree <
+        (Polynomial.X ^ d : Polynomial (Polynomial F)).degree := by
+      rw [Polynomial.degree_X_pow]
+      refine lt_of_le_of_lt (Polynomial.degree_sum_le _ _) ?_
+      refine (Finset.sup_lt_iff (WithBot.bot_lt_coe d)).mpr fun i hi => ?_
+      rw [Finset.mem_range] at hi
+      refine lt_of_le_of_lt (Polynomial.degree_C_mul_X_pow_le i _) ?_
+      exact WithBot.coe_lt_coe.mpr hi
+    exact (Polynomial.monic_X_pow d).add_of_left hdeg_sum
+  · change Polynomial.aeval ((a : PowerSeries F) * x) q = 0
+    have hmul : (a : PowerSeries F) ^ (d - 1) * Polynomial.aeval x p = 0 := by
+      rw [hp_eval, mul_zero]
+    rw [Polynomial.aeval_eq_sum_range, Finset.sum_range_succ, mul_add] at hmul
+    have hlead : (a : PowerSeries F) ^ (d - 1) * (p.coeff d • x ^ d) =
+        ((a : PowerSeries F) * x) ^ d := by
+      rw [Algebra.smul_def, algebraMap_poly_to_powerSeries]
+      have hpc : p.coeff d = a := rfl
+      rw [hpc, mul_pow, ← mul_assoc, ← pow_succ, show d - 1 + 1 = d by omega]
+    have hrest : (a : PowerSeries F) ^ (d - 1) * ∑ i ∈ Finset.range d, p.coeff i • x ^ i =
+        ∑ i ∈ Finset.range d,
+          algebraMap (Polynomial F) (PowerSeries F) (a ^ (d - 1 - i) * p.coeff i) *
+            ((a : PowerSeries F) * x) ^ i := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i hi => ?_
+      rw [Finset.mem_range] at hi
+      rw [Algebra.smul_def, map_mul, map_pow, algebraMap_poly_to_powerSeries,
+        algebraMap_poly_to_powerSeries, mul_pow]
+      have hexp : d - 1 - i + i = d - 1 := by omega
+      calc
+        (a : PowerSeries F) ^ (d - 1) * ((p.coeff i : PowerSeries F) * x ^ i)
+            = (a : PowerSeries F) ^ (d - 1 - i + i) * (p.coeff i : PowerSeries F) * x ^ i := by
+              rw [hexp]; ring
+        _ = (a : PowerSeries F) ^ (d - 1 - i) * (p.coeff i : PowerSeries F) *
+              ((a : PowerSeries F) ^ i * x ^ i) := by
+              rw [pow_add]; ring
+    have hq_eval : Polynomial.aeval ((a : PowerSeries F) * x) q =
+        ((a : PowerSeries F) * x) ^ d +
+          ∑ i ∈ Finset.range d,
+            algebraMap (Polynomial F) (PowerSeries F) (a ^ (d - 1 - i) * p.coeff i) *
+              ((a : PowerSeries F) * x) ^ i := by
+      simp only [q, map_add, map_sum]
+      congr 1
+      · simp
+      · refine Finset.sum_congr rfl fun i _ => ?_
+        rw [map_mul, Polynomial.aeval_C, map_pow, Polynomial.aeval_X]
+    rw [hq_eval, ← hlead, ← hrest, add_comm]
+    exact hmul
+
+/-- Common nonzero polynomial denominator making a finite family of algebraic power series
+simultaneously `IsIntegral` over `F[t]`. -/
+lemma exists_common_poly_mul_isIntegral {F : Type*} [Field F] {m : ℕ}
+    (s : Fin m → PowerSeries F) (hs : ∀ i, IsAlgebraic (Polynomial F) (s i)) :
+    ∃ g : Polynomial F, g ≠ 0 ∧ ∀ i, IsIntegral (Polynomial F) ((g : PowerSeries F) * s i) := by
+  classical
+  have hex : ∀ i, ∃ g : Polynomial F, g ≠ 0 ∧
+      IsIntegral (Polynomial F) ((g : PowerSeries F) * s i) :=
+    fun i => exists_poly_mul_isIntegral_of_isAlgebraic (hs i)
+  choose gs hgs_ne hgs_int using hex
+  refine ⟨∏ i : Fin m, gs i, Finset.prod_ne_zero_iff.mpr fun i _ => hgs_ne i, fun j => ?_⟩
+  have hprod : (∏ i : Fin m, gs i) = (∏ i ∈ Finset.univ.erase j, gs i) * gs j := by
+    rw [mul_comm, Finset.mul_prod_erase Finset.univ gs (Finset.mem_univ j)]
+  rw [hprod, Polynomial.coe_mul, mul_assoc, ← algebraMap_poly_to_powerSeries]
+  exact isIntegral_algebraMap.mul (hgs_int j)
+
+/-- Any finite family of `F[t]`-integral power series generates a finite-rank free `F[t]`-subalgebra
+`A ⊆ F[[t]]`, yielding a linearly independent basis `bv : Fin D → F[[t]]` (`D > 0`) and polynomial
+multiplication matrices `M r` of uniformly bounded degree `≤ B`. -/
+lemma exists_free_poly_module_rep {F : Type*} [Field F] {m : ℕ}
+    (s : Fin m → PowerSeries F) (hs : ∀ i, IsIntegral (Polynomial F) (s i)) :
+    ∃ (D B : ℕ) (bv : Fin D → PowerSeries F)
+      (M : Fin m → Matrix (Fin D) (Fin D) (Polynomial F)),
+      0 < D ∧
+      LinearIndependent (Polynomial F) bv ∧
+      (∀ r, ((M r).map (algebraMap (Polynomial F) (PowerSeries F))) *ᵥ bv = (s r) • bv) ∧
+      (∀ r i j, (M r i j).natDegree ≤ B) := by
+  classical
+  let S : Set (PowerSeries F) := Set.range s
+  let A : Subalgebra (Polynomial F) (PowerSeries F) := Algebra.adjoin (Polynomial F) S
+  have hS_fin : S.Finite := Set.finite_range s
+  have hS_int : ∀ x ∈ S, IsIntegral (Polynomial F) x := by
+    rintro _ ⟨i, rfl⟩
+    exact hs i
+  have : Module.Finite (Polynomial F) A :=
+    Algebra.finite_adjoin_of_finite_of_isIntegral hS_fin hS_int
+  have : Module.IsTorsionFree (Polynomial F) A := by
+    rw [Module.isTorsionFree_iff_smul_eq_zero]
+    intro p a hpa
+    by_cases hp : p = 0
+    · exact Or.inl hp
+    · right
+      apply Subtype.ext
+      have hval : (p : PowerSeries F) * (a : PowerSeries F) = 0 := by
+        have := congrArg Subtype.val hpa
+        simpa [Algebra.smul_def, algebraMap_poly_to_powerSeries] using this
+      exact (mul_eq_zero.mp hval).resolve_left (poly_coe_ne_zero hp)
+  have : Module.Free (Polynomial F) A := Module.free_of_finite_type_torsion_free'
+  let ι := Module.Free.ChooseBasisIndex (Polynomial F) A
+  let b0 : Module.Basis ι (Polynomial F) A := Module.Free.chooseBasis (Polynomial F) A
+  have : Fintype ι := Fintype.ofFinite ι
+  let D : ℕ := Fintype.card ι
+  let bA : Module.Basis (Fin D) (Polynomial F) A := b0.reindex (Fintype.equivFin ι)
+  have hD : 0 < D := by
+    by_contra h0
+    have hD0 : D = 0 := by omega
+    have h1 : (1 : A) = ∑ i : Fin D, (bA.repr 1 i) • bA i := (bA.sum_repr 1).symm
+    have hempty : Finset.univ = (∅ : Finset (Fin D)) := by
+      ext i
+      exact absurd i.2 (by omega)
+    rw [hempty, Finset.sum_empty] at h1
+    have h10 : (1 : PowerSeries F) = 0 := congrArg Subtype.val h1
+    exact one_ne_zero h10
+  let bv : Fin D → PowerSeries F := fun i => (bA i : PowerSeries F)
+  have hbv : LinearIndependent (Polynomial F) bv := by
+    change LinearIndependent (Polynomial F) (A.val.toLinearMap ∘ bA)
+    exact bA.linearIndependent.map' A.val.toLinearMap
+      (LinearMap.ker_eq_bot.mpr Subtype.val_injective)
+  let sA : Fin m → A := fun r => ⟨s r, Algebra.subset_adjoin ⟨r, rfl⟩⟩
+  let M : Fin m → Matrix (Fin D) (Fin D) (Polynomial F) :=
+    fun r => Matrix.of fun i j => bA.repr (sA r * bA i) j
+  let B : ℕ := Finset.univ.sup fun r : Fin m =>
+    Finset.univ.sup fun i : Fin D =>
+      Finset.univ.sup fun j : Fin D => (M r i j).natDegree
+  refine ⟨D, B, bv, M, hD, hbv, ?_, ?_⟩
+  · intro r
+    funext i
+    simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, Matrix.of_apply, Pi.smul_apply,
+      smul_eq_mul, M, bv]
+    have hrepr : sA r * bA i = ∑ j : Fin D, bA.repr (sA r * bA i) j • bA j :=
+      (bA.sum_repr (sA r * bA i)).symm
+    have hval := congrArg A.val hrepr
+    rw [map_mul, map_sum] at hval
+    simp only [Algebra.smul_def, Subalgebra.coe_val, sA] at hval
+    exact hval.symm
+  · intro r i j
+    refine le_trans ?_ (Finset.le_sup (f := fun r : Fin m =>
+      Finset.univ.sup fun i : Fin D =>
+        Finset.univ.sup fun j : Fin D => (M r i j).natDegree) (Finset.mem_univ r))
+    refine le_trans ?_ (Finset.le_sup (f := fun i : Fin D =>
+      Finset.univ.sup fun j : Fin D => (M r i j).natDegree) (Finset.mem_univ i))
+    exact Finset.le_sup (f := fun j : Fin D => (M r i j).natDegree) (Finset.mem_univ j)
+
+/-- **Theorem 1.4(a) (Genuine `IsAlgebraic` Homogeneous Exponential Separation)**:
+Over ANY field `F` (all characteristics, separable or purely inseparable), if `λ` and all
+translations `b_0, ..., b_{k-1}` in `F[[t]]` are `IsAlgebraic` over `F[t]`, then there exists
+an explicit constant `C ≥ 1` such that for all `n` and all length-`n` words `u, v : Fin n → Fin k`
+with distinct address points `wordPoint λ b u ≠ wordPoint λ b v`,
+`(wordPoint λ b u - wordPoint λ b v).order ≤ C * n`. -/
+theorem theorem1_4a_isAlgebraic_exponential_separation {F : Type*} [Field F] {k : ℕ}
+    (lam : PowerSeries F) (b : Fin k → PowerSeries F)
+    (hlam : IsAlgebraic (Polynomial F) lam)
+    (hb : ∀ i : Fin k, IsAlgebraic (Polynomial F) (b i)) :
+    ∃ C : ℕ, 1 ≤ C ∧ ∀ (n : ℕ) (u v : Fin n → Fin k),
+      wordPoint lam b u ≠ wordPoint lam b v →
+      (wordPoint lam b u - wordPoint lam b v).order ≤ (C * n : ℕ) := by
+  let s : Fin (k + 1) → PowerSeries F := Fin.cons lam b
+  have hs_alg : ∀ i : Fin (k + 1), IsAlgebraic (Polynomial F) (s i) :=
+    Fin.cases hlam hb
+  obtain ⟨g, hg, hs_int⟩ := exists_common_poly_mul_isIntegral s hs_alg
+  obtain ⟨D, B, bv, M, hD, hbv, hM_act, hM_deg⟩ :=
+    exists_free_poly_module_rep (fun i => (g : PowerSeries F) * s i) hs_int
+  let M_lam : Matrix (Fin D) (Fin D) (Polynomial F) := M 0
+  let M_b : Fin k → Matrix (Fin D) (Fin D) (Polynomial F) := fun r => M r.succ
+  refine ⟨max 1 (D * max g.natDegree B), le_max_left _ _, fun n u v hne => ?_⟩
+  have hdiff_eq : wordPoint lam b u - wordPoint lam b v =
+      ∑ j : Fin n, lam ^ j.1 * (b (u j) - b (v j)) := by
+    unfold wordPoint
+    rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    ring
+  have hΔ₀ : (∑ j : Fin n, lam ^ j.1 * (b (u j) - b (v j))) ≠ 0 := by
+    rw [← hdiff_eq]
+    exact sub_ne_zero.mpr hne
+  have hsep := theorem1_4a_algebraic_exponential_separation hD g hg lam b M_lam M_b bv hbv
+    (by simpa [M_lam, s] using hM_act 0)
+    (fun r => by simpa [M_b, s] using hM_act r.succ)
+    (fun i j => hM_deg 0 i j)
+    (fun r i j => hM_deg r.succ i j)
+    u v hΔ₀
+  rw [hdiff_eq]
+  refine hsep.1.trans (hsep.2.trans ?_)
+  have hC : D * (max g.natDegree B * n) ≤ max 1 (D * max g.natDegree B) * n := by
+    rw [← Nat.mul_assoc]
+    exact Nat.mul_le_mul_right n (le_max_right _ _)
+  exact_mod_cast hC
+
+/-- Recursive left-to-right product of the first `m` polynomial matrices `f 0 * ⋯ * f (m - 1)`. -/
+def matPrefixProd {R : Type*} [CommRing R] {D : ℕ}
+    (f : ℕ → Matrix (Fin D) (Fin D) R) : ℕ → Matrix (Fin D) (Fin D) R
+  | 0 => 1
+  | m + 1 => matPrefixProd f m * f m
+
+/-- Action of `matPrefixProd` on a joint eigenvector `bv`. -/
+lemma matPrefixProd_mulVec_eq_smul {F : Type*} [CommRing F] {D : ℕ}
+    (f : ℕ → Matrix (Fin D) (Fin D) (Polynomial F))
+    (c : ℕ → PowerSeries F) (bv : Fin D → PowerSeries F) :
+    ∀ m,
+      (∀ r < m, ((f r).map (algebraMap (Polynomial F) (PowerSeries F))) *ᵥ bv = (c r) • bv) →
+      ((matPrefixProd f m).map (algebraMap (Polynomial F) (PowerSeries F))) *ᵥ bv =
+        (∏ r : Fin m, c r.1) • bv := by
+  intro m
+  induction m with
+  | zero =>
+    intro _
+    simp [matPrefixProd, Matrix.map_one]
+  | succ m ih =>
+    intro hf
+    have ihm := ih fun r hr => hf r (Nat.lt_succ_of_lt hr)
+    have hfm := hf m (Nat.lt_succ_self m)
+    rw [matPrefixProd, Matrix.map_mul, ← Matrix.mulVec_mulVec, hfm, Matrix.mulVec_smul, ihm,
+      smul_smul, mul_comm (c m), Fin.prod_univ_castSucc]
+    rfl
+
+/-- Entrywise polynomial degree bound for `matPrefixProd`. -/
+lemma matPrefixProd_natDegree_le {F : Type*} [CommRing F] {D B : ℕ}
+    (f : ℕ → Matrix (Fin D) (Fin D) (Polynomial F)) :
+    ∀ m, (∀ r < m, ∀ i j, (f r i j).natDegree ≤ B) →
+      ∀ i j, ((matPrefixProd f m) i j).natDegree ≤ m * B := by
+  intro m
+  induction m with
+  | zero =>
+    intro _ i j
+    by_cases hij : i = j <;> simp [matPrefixProd, Matrix.one_apply, hij]
+  | succ m ih =>
+    intro hf i j
+    rw [matPrefixProd, Nat.succ_mul]
+    exact matrix_mul_natDegree_le (matPrefixProd f m) (f m)
+      (ih fun r hr => hf r (Nat.lt_succ_of_lt hr))
+      (hf m (Nat.lt_succ_self m)) i j
+
+/-- **Theorem D(3) (Non-Homogeneous Algebraic Exponential Separation, all characteristics)**:
+Over ANY field `F`, for ANY non-homogeneous affine IFS `φ_i(x) = λ_i * x + b_i` (`i ∈ Fin k`)
+whose contraction ratios `λ_i` and translations `b_i` are all `IsAlgebraic` over `F[t]`,
+there exists an explicit constant `C ≥ 1` such that for all `n` and all length-`n` words
+`u, v : Fin n → Fin k` with `nonhomWordPoint λ b u ≠ nonhomWordPoint λ b v`,
+`(nonhomWordPoint λ b u - nonhomWordPoint λ b v).order ≤ C * n`. -/
+theorem theorem_nonhom_algebraic_exponential_separation {F : Type*} [Field F] {k : ℕ}
+    (lam b : Fin k → PowerSeries F)
+    (hlam : ∀ i : Fin k, IsAlgebraic (Polynomial F) (lam i))
+    (hb : ∀ i : Fin k, IsAlgebraic (Polynomial F) (b i)) :
+    ∃ C : ℕ, 1 ≤ C ∧ ∀ (n : ℕ) (u v : Fin n → Fin k),
+      nonhomWordPoint lam b u ≠ nonhomWordPoint lam b v →
+      (nonhomWordPoint lam b u - nonhomWordPoint lam b v).order ≤ (C * n : ℕ) := by
+  let s : Fin (k + k) → PowerSeries F :=
+    fun i => if h : i.1 < k then lam ⟨i.1, h⟩ else b ⟨i.1 - k, by omega⟩
+  have hs_alg : ∀ i : Fin (k + k), IsAlgebraic (Polynomial F) (s i) := by
+    intro i
+    dsimp only [s]
+    split_ifs with h
+    · exact hlam ⟨i.1, h⟩
+    · exact hb ⟨i.1 - k, by omega⟩
+  obtain ⟨g, hg, hs_int⟩ := exists_common_poly_mul_isIntegral s hs_alg
+  obtain ⟨D, B, bv, M, hD, hbv, hM_act, hM_deg⟩ :=
+    exists_free_poly_module_rep (fun i => (g : PowerSeries F) * s i) hs_int
+  let M_lam : Fin k → Matrix (Fin D) (Fin D) (Polynomial F) :=
+    fun r => M ⟨r.1, by omega⟩
+  let M_b : Fin k → Matrix (Fin D) (Fin D) (Polynomial F) :=
+    fun r => M ⟨k + r.1, by omega⟩
+  have hM_lam : ∀ r, ((M_lam r).map (algebraMap (Polynomial F) (PowerSeries F))) *ᵥ bv =
+      ((g : PowerSeries F) * lam r) • bv := fun r => by
+    have h := hM_act ⟨r.1, by omega⟩
+    simpa [M_lam, s, r.2] using h
+  have hM_b : ∀ r, ((M_b r).map (algebraMap (Polynomial F) (PowerSeries F))) *ᵥ bv =
+      ((g : PowerSeries F) * b r) • bv := fun r => by
+    have h := hM_act ⟨k + r.1, by omega⟩
+    have hnot : ¬ (k + r.1 < k) := by omega
+    simpa [M_b, s, hnot] using h
+  have hM_lam_deg : ∀ r i j, (M_lam r i j).natDegree ≤ B :=
+    fun r i j => hM_deg ⟨r.1, by omega⟩ i j
+  have hM_b_deg : ∀ r i j, (M_b r i j).natDegree ≤ B :=
+    fun r i j => hM_deg ⟨k + r.1, by omega⟩ i j
+  let C₀ : ℕ := max g.natDegree B
+  refine ⟨max 1 (D * C₀), le_max_left _ _, fun n u v hne => ?_⟩
+  let f := algebraMap (Polynomial F) (PowerSeries F)
+  let wordMat : (Fin n → Fin k) → Matrix (Fin D) (Fin D) (Polynomial F) := fun w =>
+    ∑ j : Fin n,
+      (g ^ (n - 1 - j.1)) •
+        (matPrefixProd (fun r => if h : r < n then M_lam (w ⟨r, h⟩) else 1) j.1 * M_b (w j))
+  have hwordMat_act : ∀ w : Fin n → Fin k,
+      ((wordMat w).map f) *ᵥ bv = ((g : PowerSeries F) ^ n * nonhomWordPoint lam b w) • bv := by
+    intro w
+    have hmap_sum : (wordMat w).map f =
+        ∑ j : Fin n,
+          (f (g ^ (n - 1 - j.1))) •
+            ((matPrefixProd (fun r => if h : r < n then M_lam (w ⟨r, h⟩) else 1) j.1).map f *
+              (M_b (w j)).map f) := by
+      ext p q
+      simp [wordMat, Matrix.sum_apply, Matrix.mul_apply, map_sum, map_mul]
+    rw [hmap_sum]
+    have hsum_mulVec : ∀ (t : Finset (Fin n)) (A : Fin n → Matrix (Fin D) (Fin D) (PowerSeries F)),
+        (∑ j ∈ t, A j) *ᵥ bv = ∑ j ∈ t, (A j) *ᵥ bv := by
+      intro t A
+      funext i
+      simp only [Matrix.mulVec, dotProduct, Matrix.sum_apply, Finset.sum_mul, Finset.sum_apply]
+      exact Finset.sum_comm
+    rw [hsum_mulVec]
+    have hterm : ∀ j : Fin n,
+        ((f (g ^ (n - 1 - j.1))) •
+          ((matPrefixProd (fun r => if h : r < n then M_lam (w ⟨r, h⟩) else 1) j.1).map f *
+            (M_b (w j)).map f)) *ᵥ bv =
+        ((g : PowerSeries F) ^ n *
+          ((∏ r : Fin j.1, lam (w ⟨r.1, lt_trans r.2 j.2⟩)) * b (w j))) • bv := by
+      intro j
+      have hpref := matPrefixProd_mulVec_eq_smul
+        (fun r => if h : r < n then M_lam (w ⟨r, h⟩) else 1)
+        (fun r => if h : r < n then (g : PowerSeries F) * lam (w ⟨r, h⟩) else 1)
+        bv j.1 (fun r hr => by
+          have hrn : r < n := lt_trans hr j.2
+          simp only [dite_eq_left, hrn]
+          exact hM_lam (w ⟨r, hrn⟩))
+      rw [Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, hM_b (w j), Matrix.mulVec_smul, hpref,
+        smul_smul, smul_smul]
+      congr 1
+      have hfg : f (g ^ (n - 1 - j.1)) = (g : PowerSeries F) ^ (n - 1 - j.1) := by
+        rw [map_pow, algebraMap_poly_to_powerSeries]
+      have hprod_eq :
+          (∏ r : Fin j.1,
+            if h : r.1 < n then (g : PowerSeries F) * lam (w ⟨r.1, h⟩) else 1) =
+          (g : PowerSeries F) ^ j.1 * ∏ r : Fin j.1, lam (w ⟨r.1, lt_trans r.2 j.2⟩) := by
+        have h1 :
+            (∏ r : Fin j.1,
+              if h : r.1 < n then (g : PowerSeries F) * lam (w ⟨r.1, h⟩) else 1) =
+            ∏ r : Fin j.1, ((g : PowerSeries F) * lam (w ⟨r.1, lt_trans r.2 j.2⟩)) := by
+          refine Finset.prod_congr rfl fun r _ => ?_
+          simp [lt_trans r.2 j.2]
+        rw [h1, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+      rw [hfg, hprod_eq]
+      have hexp : (n - 1 - j.1) + j.1 + 1 = n := by omega
+      calc
+        (g : PowerSeries F) ^ (n - 1 - j.1) * ((g : PowerSeries F) * b (w j)) *
+            ((g : PowerSeries F) ^ j.1 * ∏ r : Fin j.1, lam (w ⟨r.1, lt_trans r.2 j.2⟩))
+            = (g : PowerSeries F) ^ ((n - 1 - j.1) + j.1 + 1) *
+                ((∏ r : Fin j.1, lam (w ⟨r.1, lt_trans r.2 j.2⟩)) * b (w j)) := by
+              rw [pow_add, pow_add, pow_one]; ring
+        _ = (g : PowerSeries F) ^ n *
+              ((∏ r : Fin j.1, lam (w ⟨r.1, lt_trans r.2 j.2⟩)) * b (w j)) := by rw [hexp]
+    simp_rw [hterm]
+    rw [← Finset.sum_smul, ← Finset.mul_sum]
+    rfl
+  have hwordMat_deg : ∀ (w : Fin n → Fin k) p q, (wordMat w p q).natDegree ≤ C₀ * n := by
+    intro w p q
+    simp only [wordMat, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
+    refine (Polynomial.natDegree_sum_le Finset.univ _).trans ?_
+    rw [Finset.fold_max_le]
+    refine ⟨Nat.zero_le _, fun j _ => ?_⟩
+    have hpref_deg := matPrefixProd_natDegree_le
+      (fun r => if h : r < n then M_lam (w ⟨r, h⟩) else 1) j.1
+      (fun r hr i l => by
+        have hrn : r < n := lt_trans hr j.2
+        simp only [dite_eq_left, hrn]
+        exact hM_lam_deg (w ⟨r, hrn⟩) i l)
+    have hprod_deg :
+        ((matPrefixProd (fun r => if h : r < n then M_lam (w ⟨r, h⟩) else 1) j.1 *
+          M_b (w j)) p q).natDegree ≤ j.1 * B + B :=
+      matrix_mul_natDegree_le _ _ hpref_deg (hM_b_deg (w j)) p q
+    have hg_pow_deg : (g ^ (n - 1 - j.1)).natDegree ≤ (n - 1 - j.1) * g.natDegree :=
+      Polynomial.natDegree_pow_le
+    refine (Polynomial.natDegree_mul_le).trans ?_
+    have h1 : (n - 1 - j.1) * g.natDegree ≤ (n - 1 - j.1) * C₀ :=
+      Nat.mul_le_mul_left _ (le_max_left _ _)
+    have h2 : j.1 * B + B ≤ (j.1 + 1) * C₀ := by
+      rw [Nat.add_mul, one_mul]
+      exact Nat.add_le_add (Nat.mul_le_mul_left _ (le_max_right _ _)) (le_max_right _ _)
+    have h3 : (n - 1 - j.1) + (j.1 + 1) = n := by omega
+    calc
+      (g ^ (n - 1 - j.1)).natDegree +
+          ((matPrefixProd (fun r => if h : r < n then M_lam (w ⟨r, h⟩) else 1) j.1 *
+            M_b (w j)) p q).natDegree
+          ≤ (n - 1 - j.1) * g.natDegree + (j.1 * B + B) := Nat.add_le_add hg_pow_deg hprod_deg
+      _ ≤ (n - 1 - j.1) * C₀ + (j.1 + 1) * C₀ := Nat.add_le_add h1 h2
+      _ = ((n - 1 - j.1) + (j.1 + 1)) * C₀ := by rw [← Nat.add_mul]
+      _ = C₀ * n := by rw [h3, Nat.mul_comm]
+  let Δ₀ : PowerSeries F := nonhomWordPoint lam b u - nonhomWordPoint lam b v
+  let Δ : PowerSeries F := (g : PowerSeries F) ^ n * Δ₀
+  let M_Δ : Matrix (Fin D) (Fin D) (Polynomial F) := wordMat u - wordMat v
+  have hΔ₀_ne : Δ₀ ≠ 0 := sub_ne_zero.mpr hne
+  have hΔ_ne : Δ ≠ 0 := mul_ne_zero (pow_ne_zero n (poly_coe_ne_zero hg)) hΔ₀_ne
+  have horder_le : Δ₀.order ≤ Δ.order :=
+    le_add_self.trans (PowerSeries.le_order_mul ((g : PowerSeries F) ^ n) Δ₀)
+  have hM_Δ_act : (M_Δ.map f) *ᵥ bv = Δ • bv := by
+    have hmap_sub : M_Δ.map f = (wordMat u).map f - (wordMat v).map f := by
+      ext p q; simp [M_Δ]
+    rw [hmap_sub, Matrix.sub_mulVec, hwordMat_act u, hwordMat_act v, ← sub_smul, ← mul_sub]
+  have hM_Δ_deg : ∀ p q, (M_Δ p q).natDegree ≤ C₀ * n := by
+    intro p q
+    exact (Polynomial.natDegree_sub_le _ _).trans
+      (max_le (hwordMat_deg u p q) (hwordMat_deg v p q))
+  have hbv_ne : bv ≠ 0 := by
+    intro hbv0
+    exact hbv.ne_zero ⟨0, hD⟩ (congrFun hbv0 ⟨0, hD⟩)
+  have hchar : Polynomial.aeval Δ M_Δ.charpoly = 0 :=
+    aeval_charpoly_eq_zero_of_mulVec_eq_smul M_Δ bv Δ hbv_ne hM_Δ_act
+  have hdet : M_Δ.det ≠ 0 :=
+    det_ne_zero_of_mulVec_eq_smul M_Δ bv Δ hbv hΔ_ne hM_Δ_act
+  have hbound : Δ.order ≤ (D * (C₀ * n) : ℕ) :=
+    cayley_hamilton_ultrametric_order_bound M_Δ Δ hchar hdet hM_Δ_deg
+  refine horder_le.trans (hbound.trans ?_)
+  have hC : D * (C₀ * n) ≤ max 1 (D * C₀) * n := by
+    rw [← Nat.mul_assoc]
+    exact Nat.mul_le_mul_right n (le_max_right _ _)
+  exact_mod_cast hC
 
 end CharpEntropyInverse

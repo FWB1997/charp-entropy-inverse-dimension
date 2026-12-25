@@ -6,12 +6,15 @@ public import CharpEntropyInverse.UltrametricSuperadditivity
 public import CharpEntropyInverse.AlgebraicSeparationAndRoots
 public import CharpEntropyInverse.ObstructionAtlas
 public import CharpEntropyInverse.HochmanSaturationAssembly
+public import CharpEntropyInverse.EffectiveExactOverlaps
+public import CharpEntropyInverse.GoldilocksResultantSeparation
+public import CharpEntropyInverse.NonHomogeneousPullback
 
 /-!
-# Positive-Characteristic Entropic PFR Inverse Theory, Hochman Dimension, and the L-Subspace Saturation Atlas
+# Positive-Characteristic Exact Overlaps, Effective Entropic PFR Inverse Theory, and Non-Homogeneous L-Subspace Saturation
 
-Root umbrella module importing all six thematic modules and running `#print axioms`
-across 104 flagship exported theorems to confirm exclusive reliance on standard
+Root umbrella module importing all nine thematic modules and running `#print axioms`
+across 148 flagship exported theorems to confirm exclusive reliance on standard
 Lean foundational axioms `{propext, Classical.choice, Quot.sound}` with zero `sorry`
 and zero unrefereed preprint dependencies (importing only `mathlib4` and `teorth/pfr`).
 -/
@@ -67,13 +70,16 @@ and zero unrefereed preprint dependencies (importing only `mathlib4` and `teorth
 #print axioms CharpEntropyInverse.exact_dim_entropy_step
 #print axioms CharpEntropyInverse.exact_dim_entropy_identity
 
--- Module 4: AlgebraicSeparationAndRoots.lean (Theorem 1.4(a), Lemmas 5.1, 5.2, Proposition 6.1)
+-- Module 4: AlgebraicSeparationAndRoots.lean (Theorem 1.6(a), Lemmas 5.1, 5.2, Proposition 6.1)
 #print axioms CharpEntropyInverse.poly_order_le_natDegree
 #print axioms CharpEntropyInverse.matrix_det_natDegree_le
 #print axioms CharpEntropyInverse.cayley_hamilton_ultrametric_order_bound
 #print axioms CharpEntropyInverse.aeval_charpoly_eq_zero_of_mulVec_eq_smul
 #print axioms CharpEntropyInverse.det_ne_zero_of_mulVec_eq_smul
 #print axioms CharpEntropyInverse.theorem1_4a_algebraic_exponential_separation
+#print axioms CharpEntropyInverse.exists_free_poly_module_rep
+#print axioms CharpEntropyInverse.theorem1_4a_isAlgebraic_exponential_separation
+#print axioms CharpEntropyInverse.theorem_nonhom_algebraic_exponential_separation
 #print axioms CharpEntropyInverse.artin_schreier_norm_poly_ne_zero_and_deg
 #print axioms CharpEntropyInverse.artin_schreier_norm_separation
 #print axioms CharpEntropyInverse.shiftPoly_eval_order_zero
@@ -85,7 +91,7 @@ and zero unrefereed preprint dependencies (importing only `mathlib4` and `teorth
 #print axioms CharpEntropyInverse.degree1_difference_poly_root_unique_and_distance
 #print axioms CharpEntropyInverse.exceptional_hausdorff_sum_converges
 
--- Module 5: ObstructionAtlas.lean (Theorem 1.5, Theorem 1.6, Proposition 6.2)
+-- Module 5: ObstructionAtlas.lean (Theorem 1.7(1)-(2), Proposition 6.4)
 #print axioms CharpEntropyInverse.frobenius_one_unit_pow_eq_one_mod
 #print axioms CharpEntropyInverse.frobenius_one_plus_u_exact_order
 #print axioms CharpEntropyInverse.frobenius_one_plus_u_unit_exact_order
@@ -107,7 +113,7 @@ and zero unrefereed preprint dependencies (importing only `mathlib4` and `teorth
 #print axioms CharpEntropyInverse.counterexample2_full_span_saturation_gap
 #print axioms CharpEntropyInverse.counterexample2_exponential_separation
 
--- Module 6: HochmanSaturationAssembly.lean (Theorem 1.3 discrete core, Lemmas 4.2, 4.3)
+-- Module 6: HochmanSaturationAssembly.lean (Theorem 1.5 discrete core, Lemmas 4.4-4.6)
 #print axioms CharpEntropyInverse.truncModule_torsion
 #print axioms CharpEntropyInverse.truncModule_card
 #print axioms CharpEntropyInverse.homPow_lambdaShift_apply
@@ -131,3 +137,50 @@ and zero unrefereed preprint dependencies (importing only `mathlib4` and `teorth
 #print axioms CharpEntropyInverse.theorem1_3b_uniformizer_block_entropy_lower_bound
 #print axioms CharpEntropyInverse.theorem1_3b_uniformizer_finite_scale_bootstrap
 #print axioms CharpEntropyInverse.theorem1_3a_general_m_saturation_finite_scale
+
+-- Module 7: EffectiveExactOverlaps.lean (Theorem 1.3 scale-free m=1 effective growth & Lemma E)
+#print axioms CharpEntropyInverse.coordCondH_eq_sub
+#print axioms CharpEntropyInverse.entropy_pair_add_lambdaShift_eq
+#print axioms CharpEntropyInverse.coord_condEntropy_monotone
+#print axioms CharpEntropyInverse.coord_condEntropy_monotone_self
+#print axioms CharpEntropyInverse.coord_condEntropy_le_two_beta_sub_beta
+#print axioms CharpEntropyInverse.gradedSlice_k1_m1_prime_full
+#print axioms CharpEntropyInverse.theoremA_scale_free_m1_effective_entropy_growth
+#print axioms CharpEntropyInverse.theoremA_scale_free_m1_effective_entropy_growth_char2
+#print axioms CharpEntropyInverse.lemmaE_direct_averaging_no_covering
+#print axioms CharpEntropyInverse.lemmaE_direct_averaging_three_eps
+
+-- Module 8: GoldilocksResultantSeparation.lean (Theorem 1.4 Goldilocks separation & Theorem 1.7(3) tr.deg 2)
+#print axioms CharpEntropyInverse.tDeg_mul
+#print axioms CharpEntropyInverse.sylvester_resultant_tDegree_le
+#print axioms CharpEntropyInverse.sylvester_bezout_identity
+#print axioms CharpEntropyInverse.goldilocks_resultant_ultrametric_step
+#print axioms CharpEntropyInverse.goldilocks_final_scale_bound
+#print axioms CharpEntropyInverse.poly_aeval_order_le_natDegree
+#print axioms CharpEntropyInverse.theoremB_deg1_goldilocks_step
+#print axioms CharpEntropyInverse.theoremB_deg1_unconditional_exp_sep
+#print axioms CharpEntropyInverse.theoremB_deg1_digit_set_unconditional_exp_sep
+#print axioms CharpEntropyInverse.alg_digits_det_X_deg_le
+#print axioms CharpEntropyInverse.alg_digits_det_t_deg_le
+#print axioms CharpEntropyInverse.alg_digits_order_le_det_order
+#print axioms CharpEntropyInverse.propC_fails_exp_sep_all_scales
+#print axioms CharpEntropyInverse.propC_algebraic_independence
+#print axioms CharpEntropyInverse.propC_no_exact_overlaps
+#print axioms CharpEntropyInverse.propC_word_no_exact_overlaps
+
+-- Module 9: NonHomogeneousPullback.lean (Theorem 1.5 backward pullback, shifted fill, conductors, Parikh)
+#print axioms CharpEntropyInverse.subgroupKLDeficit_mono
+#print axioms CharpEntropyInverse.subgroupKLDeficit_hom_pushforward_le_general
+#print axioms CharpEntropyInverse.subgroupKLDeficit_injective_map
+#print axioms CharpEntropyInverse.backward_condEntropy_pullback_mixture
+#print axioms CharpEntropyInverse.backward_condEntropy_pullback_mixture_proj
+#print axioms CharpEntropyInverse.backward_pullback_kvm_sum
+#print axioms CharpEntropyInverse.shifted_block_index_bounds
+#print axioms CharpEntropyInverse.unitMul_earliest_nonzero
+#print axioms CharpEntropyInverse.primitive_OL_line_card
+#print axioms CharpEntropyInverse.shifted_block_OL_line_fill_corrected
+#print axioms CharpEntropyInverse.conductor_frobenius_collapsed_t2_t2_1pt
+#print axioms CharpEntropyInverse.conductor_t2_t3
+#print axioms CharpEntropyInverse.conductor_f4_t_wt
+#print axioms CharpEntropyInverse.parikh_vector_card_le
+#print axioms CharpEntropyInverse.nonhom_ultrametric_almost_superadditive
